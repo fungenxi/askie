@@ -6059,10 +6059,10 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && anySheet
    Only card ids travel, never question text, so nothing received is ever put on the page as HTML. */
 const RELAYS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
 const ROOM_LIFE = 6 * 60 * 60; /* seconds a room is remembered after its last move */
-/* six characters, no vowels or lookalikes; the long form is from the first links sent out */
+/* four characters, no vowels or lookalikes; the longer forms are from earlier links, which still open */
 const LETTERS = "bcdfghjkmnpqrstvwxyz23456789";
-const CODE = new RegExp("^(?:[" + LETTERS + "]{6}|[A-Za-z0-9_-]{22})$");
-const roomCode = () => { let s = ""; while (s.length < 6) { const b = crypto.getRandomValues(new Uint8Array(1))[0]; if (b < 252) s += LETTERS[b % 28]; } return s; };
+const CODE = new RegExp("^(?:[" + LETTERS + "]{4}|[" + LETTERS + "]{6}|[A-Za-z0-9_-]{22})$");
+const roomCode = () => { let s = ""; while (s.length < 4) { const b = crypto.getRandomValues(new Uint8Array(1))[0]; if (b < 252) s += LETTERS[b % 28]; } return s; };
 let room = null, relayLib = null;
 const b64 = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
@@ -6315,6 +6315,22 @@ updateHistoryCounts();
 $("#saved-n").textContent = saved.length;
 setView(location.hash === "#browse" ? "browse" : "play", true);
 if (!joinFromAddress()) resumeRoom();
+
+/* browsers hold on to an old copy of the page for a while: look for a newer one on opening, and switch to it
+   unless someone has already started tapping (then it is there next time) */
+(async () => {
+  let touched = false;
+  addEventListener("pointerdown", () => { touched = true; }, { once: true });
+  try {
+    const res = await fetch(location.pathname, { cache: "no-cache" });
+    const latest = res.ok && res.headers.get("last-modified");
+    await res.text();
+    if (!latest || touched || new Date(latest) - new Date(document.lastModified) < 2000) return;
+    if (sessionStorage.getItem("askie-latest") === latest) return;
+    sessionStorage.setItem("askie-latest", latest);
+    location.reload();
+  } catch (e) {}
+})();
 </script>
 
 </body>
