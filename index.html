@@ -95,9 +95,14 @@ header { display: flex; justify-content: space-between; align-items: center; gap
 @keyframes breathe { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .together-btn.wait::before { animation: none; } }
 .say { margin: 0; font: 400 1.12rem/1.45 var(--f-q); color: var(--ink); text-wrap: pretty; }
-.fine-note { margin: 0; font-size: .86rem; color: var(--ink-soft); }
-.link-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-.link-row input { min-width: 0; height: 50px; border: 1px solid var(--line); border-radius: 12px; background: transparent; color: var(--ink-soft); padding: 0 14px; font: 500 16px var(--f-ui); text-overflow: ellipsis; }
+.link-row { display: flex; align-items: center; gap: 4px; margin: -6px 0; }
+.link-row span { font-weight: 600; font-size: 1rem; color: var(--accent); overflow-wrap: anywhere; }
+.link-row button { flex: none; width: 44px; height: 44px; border: 0; background: none; border-radius: 10px; display: grid; place-items: center; cursor: pointer; color: var(--ink-soft); transition: color .2s; }
+.link-row button:hover { color: var(--accent); }
+.link-row svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.send-to { display: flex; justify-content: center; gap: 24px; margin-top: -8px; }
+.send-to a { padding: 8px 0; font-weight: 600; font-size: .92rem; color: var(--accent); text-decoration: none; }
+.send-to a:hover { text-decoration: underline; }
 
 /* Depth meter */
 .meter { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -389,12 +394,18 @@ li.is-seen .lq { color: var(--ink-soft); }
     </button>
   </div>
   <p class="say" id="together-say"></p>
-  <button type="button" class="btn btn-main" id="send-link">Send the link</button>
-  <div class="link-row" id="together-link" hidden>
-    <input type="text" id="together-url" readonly aria-label="Your link">
-    <button type="button" class="btn" id="copy-link">Copy</button>
+  <div class="link-row">
+    <span id="together-url"></span>
+    <button type="button" id="copy-link" aria-label="Copy the link">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg>
+    </button>
   </div>
-  <p class="fine-note">Only the card you're on is shared. Your saved questions stay on your phone.</p>
+  <button type="button" class="btn btn-main" id="send-link">Send the link</button>
+  <div class="send-to" id="send-to" hidden>
+    <a id="to-whatsapp" target="_blank" rel="noopener">WhatsApp</a>
+    <a id="to-telegram" target="_blank" rel="noopener">Telegram</a>
+    <a id="to-email">Email</a>
+  </div>
   <button type="button" class="text-btn" id="leave-room" hidden>Stop playing together</button>
 </div>
 
@@ -4446,21 +4457,21 @@ const JOKES = {
 };
 /* The fine print: the awkward but important questions, as [topic, light, medium, deep]. Opened from the Date tab. */
 const FINE = [
- ["What we are","If someone asked you what we are, what would you say?","Would you say the same thing with me standing there?","What do you want this to be, and is any part of you hoping I won't ask?"],
- ["What we are","Are you seeing or messaging anyone else at the moment?","How would you like us to handle that from here?","What would being exclusive actually change for you?"],
- ["What we are","How fast do you usually move when you like someone?","Has that ever got you into trouble?","Is there anything about our pace that's been worrying you?"],
- ["What we are","How long after your last relationship did you start dating again?","Did it feel long enough?","Are you ready for this, or are you hoping it will make you ready?"],
- ["Exes","Which of your exes would give you a decent reference?","And which one wouldn't?","What would they say you did wrong, and would they be right?"],
- ["Exes","Are you still in touch with anyone you've dated?","Would you tell me if one of them messaged tonight?","Is there anyone you'd find it hard to say no to if they came back?"],
- ["Exes","What's the usual reason things end for you?","Who tends to do the ending?","What pattern are you scared of repeating with me?"],
- ["Exes","Have you ever stayed with someone longer than you should have?","What kept you there?","Would you tell me if you were unhappy, or would I have to find out?"],
- ["Faithfulness","Is liking an old flame's holiday photos fine or not fine?","What about messaging them late at night?","Where exactly does cheating start for you?"],
- ["Faithfulness","Do you think someone who cheated once can really change?","Have you seen it happen?","Have you ever cheated or been cheated on, and what did it leave behind?"],
- ["Faithfulness","How do you feel about me having close friends I could, in theory, fancy?","What would you want to know about them?","When does a fair worry turn into controlling someone?"],
+ ["What we are","If a friend asked about us, how would you describe it?","Would you say it any differently if I was there?","What are you hoping this turns into?"],
+ null,
+ null,
+ null,
+ null,
+ ["Exes","Are you still in touch with anyone you've dated?","Would you tell me if one of them messaged tonight?","How would you like us to handle it if an old flame got in touch with either of us?"],
+ null,
+ null,
+ null,
+ null,
+ null,
  ["Money","Do you know roughly what you spent last month?","Would you show me?","Do you have any debts or money commitments I should know about before this gets serious?"],
  ["Money","What's the most you'd lend a friend or relative?","Have you ever not got it back?","Does anyone depend on you for money now, or are they likely to later?"],
  ["Money","If one of us earned twice as much as the other, how should we split things?","Would you be comfortable being the one earning less?","What would make you feel used, or small, when it comes to money?"],
- ["Money","Would you sign a prenup?","What would you think if I asked for one?","What would you want to happen to what we'd built if we didn't last?"],
+ ["Money","Prenups: sensible, or a bit of a mood killer?","Do you know anyone who has one?","How could two people talk about something like that and both feel cared for?"],
  ["Money","What's the riskiest thing you've ever done with money?","Would you do it again?","Would you tell me if you'd lost a lot, and how soon?"],
  ["Kids","How do you feel when someone hands you a baby?","Do you picture having kids of your own?","If we wanted different things on this, would you say so now or hope one of us changes?"],
  ["Kids","How old is too old to become a parent, for you?","Do you have a timeline in your head?","What would you want us to do if it turned out to be difficult, or not possible?"],
@@ -4469,47 +4480,75 @@ const FINE = [
  ["Family","How often do you talk to your parents?","How much of a say do they get in your life?","When they and your partner disagree, whose side do you usually end up on?"],
  ["Family","Who'll look after your parents when they're older?","Have you all actually talked about it?","Would you want them to live with us one day, and what if I didn't?"],
  ["Family","Is there someone in your family you don't speak to?","How do people explain it to outsiders?","What should I know about your family before I'm part of it?"],
- ["Body and closeness","Are you comfortable talking about sex, or are you already looking at the ceiling?","What makes it easier to talk about?","What would you want a partner to know, and never to assume?"],
- ["Body and closeness","When did you last have a sexual health check?","Would you be up for us both doing one?","Is there anything about your health, or what we'd do about contraception, that we should talk through first?"],
- ["Body and closeness","How important is physical closeness to you in a relationship?","What happens to it when you're stressed?","How would you want to be told if one of us wanted more, or less, than the other?"],
- ["Body and closeness","Is there anything you want to wait for?","What does waiting mean to you?","Have you ever felt pushed, and how can I make sure you never feel that with me?"],
+ null,
+ null,
+ null,
+ ["Body and closeness","Is there anything you'd rather take slowly with someone?","How do you usually let them know?","What helps you feel comfortable with me, and never rushed?"],
  ["Health","What do you do when you're not feeling well: tell everyone or tell no one?","Why that way?","Is there anything about your health, body or mind, that a partner should understand?"],
- ["Health","Have you ever talked to a therapist, or thought about it?","What did you make of it?","When things get really bad for you, what does it look like, and what should I do?"],
- ["Health","How much do you drink, smoke or gamble in a normal month?","Has anyone who loves you ever mentioned it?","Is there a habit you'd find hard to give up even if it was hurting us?"],
+ null,
+ null,
  ["Anger","What does your temper look like at its worst?","When did somebody last see it?","Has anyone ever been afraid of you, or have you ever been afraid of someone you loved?"],
- ["Anger","Do you ever give people the silent treatment?","What's the longest it's lasted?","What should neither of us ever say or do, however angry we are?"],
+ ["Anger","Do you need some quiet when you're upset with someone?","How long is normal for you?","How could you let me know you need time, so I don't worry?"],
  ["Anger","What feedback have you heard from more than one person?","Did you believe it the first time?","What are you really doing about it?"],
- ["Beliefs","How much does religion shape your week, if at all?","Would you want your partner to share it?","Would either of us be expected to convert, or to raise children a certain way?"],
+ null,
  ["Beliefs","What do you never bring up at a family dinner?","Where do you actually stand on it?","Which belief of mine would make you walk away?"],
- ["Beliefs","Who should cook, clean and remember the birthdays?","What did you see growing up?","What do you expect of me that you've never said out loud?"],
+ null,
  ["The future","Do you want to get married?","By when, roughly, if you're honest?","If I never wanted to, would you stay?"],
- ["The future","Could you see yourself living in another country for good?","What would you have to leave behind?","Whose life would you expect to move, yours or mine?"],
- ["The future","Is there a big plan in your life that I'm not in yet?","When were you going to tell me?","What wouldn't you give up for me, and should I know that now?"],
+ null,
+ null,
  ["The future","Would you want to live together before getting married?","How long before, and where?","What would worry you most about sharing a home with me?"],
- ["Your past","If I googled you properly, what would I find?","Is there anything you'd want to explain first?","What's something I'd be hurt to find out from somebody else?"],
+ null,
  ["Your past","What's the biggest thing you've had to be forgiven for?","Did they forgive you?","Is there anything you haven't told me because you think I'd leave?"],
- ["Your past","What did an old relationship make you suspicious of?","Have I ever set it off?","What are you making me pay for that somebody else did?"],
+ null,
  ["Privacy","Would you post a photo of us?","If not, what's the reason?","Is there anyone you wouldn't want to know about me?"],
  ["Privacy","Would you ever look through a partner's phone?","What would you be looking for?","Is there anything on yours tonight that you'd need to explain?"],
  ["Us","What do your friends quietly worry about when it comes to me?","Do you think they have a point?","What doubt about us have you been keeping to yourself?"],
  ["Us","What's one thing about me you're hoping will change?","What if it never does?","Could you be happy with me exactly as I am today?"],
- ["Us","What would make you end things, no second chances?","Have you ever let someone cross that line anyway?","How would we end this kindly if it wasn't right?"],
- ["Marriage","Are you dating me to marry, or to see where it goes?","When did you decide that?","What would make you realise I'm not the person you should marry?"],
+ null,
+ null,
  ["Marriage","Is there an age you feel you should be married by?","Who put it there?","How would you know you were marrying me, and not just the timing?"],
  ["Marriage","What do you think about divorce?","When is it the right thing to do?","What would you want us to try before we ever got there?"],
- ["Marriage","Have you ever talked about marriage with someone else?","How far did it get?","What went wrong, and could it happen with us?"],
- ["Marriage","Could you marry someone you love but often argue with?","Which of our differences worries you most?","What are you hoping marriage will fix that it probably won't?"],
- ["Marriage","Do you think attraction fades?","What would you do if it did?","How would you want me to tell you if I felt us drifting?"],
+ null,
+ null,
+ null,
  ["Hard times","If I got seriously ill, what would you be good at?","And what would be hard for you?","Would you still choose this if it meant looking after me for years?"],
  ["Hard times","Who would you lean on if we were going through something awful?","Would you let me see you fall apart?","How would you want us to grieve if we lost something together?"],
  ["Hard times","What would we do about a pregnancy we hadn't planned?","Who would you want to tell first?","What choice do you think you'd want, and could you live with mine being different?"],
  ["Hard times","Does anything run in your family, health-wise?","Would you want us to get checked before having children?","How would you feel if the results weren't good?"],
- ["Hard times","Could you forgive me for cheating, if I told you myself?","What would have to happen next?","Is there anything you know you could never come back from?"],
+ null,
  ["Family","Do your parents expect something from whoever you marry?","Have you told them what you want?","If I couldn't live up to it, would you defend me to them?"],
- ["Family","Do you ever hope your partner will get along with your family better than you do?","What usually causes the friction?","Which family problem would I be marrying into?"],
+ null,
  ["Money","What would you do if your family needed a large sum from us?","Would you ask me first?","Is there a point where you'd say no to them?"],
- ["Us","Do you feel you can say no to me?","When was the last time you wanted to but didn't?","What have you gone along with that you weren't really happy about?"],
- ["Us","What have you told other people about us that you haven't told me?","Why them and not me?","What would you want to hear from me before you could say yes to a future together?"]
+ null,
+ null,
+ ["Getting together","How do people usually go from dating to being a couple: a proper chat, or does it just happen?","Which would you prefer?","What would you like us to talk about before we call it something?"],
+ ["Getting together","How often would you like to see each other in a normal week?","And in a really busy one?","What helps you not feel forgotten when one of us is swamped?"],
+ ["Getting together","How quickly do you expect a reply?","What goes through your head when it takes all day?","What would you like me to do when I'm busy and can't really talk?"],
+ ["Getting together","Who would you tell first if we got together?","How do you think they'd react?","Is there anyone you'd be nervous to tell?"],
+ ["Getting together","When would you want me to meet your parents?","What would you tell them about me beforehand?","Is there anything that might make it awkward?"],
+ ["Getting together","What do couples do that you don't really fancy doing?","Where do you think that comes from?","What would you like us to do our own way?"],
+ ["Getting together","What small thing would slowly annoy you in a relationship?","Am I already doing it?","How would you like me to tell you if you're doing one of mine?"],
+ ["Getting together","What are you a bit worried I'll find out about you?","Is it really that bad?","How would you hope I'd react?"],
+ ["Getting together","How much do you tell your friends about us?","Which bits would you rather keep between us?","What should we check with each other before sharing?"],
+ ["Getting together","How do you act when you like someone but feel unsure?","Have I seen it yet?","What would help you feel more sure?"],
+ ["Getting together","Are you any good at saying when something's wrong?","What do you do instead?","How could I make it easier for you to tell me?"],
+ ["Getting together","What does your week really look like, work and all?","Where would a partner fit in?","What would you be happy to move around for someone?"],
+ ["Getting together","Which do you need plenty of: time, words, hugs or space?","Which one do you forget to ask for?","What should I do when you're not getting enough of it?"],
+ ["Getting together","What have you liked about these last two or three months?","Is there anything you'd do differently?","What would you like the next few to look like?"],
+ ["Getting together","What haven't we seen of each other yet?","Tired, stressed or around family: which is your trickiest?","What would you want me to remember when I see it?"],
+ ["Getting together","What would a good first year together look like to you?","What would you like us to try for the first time?","What would you want us to be good at by the end of it?"],
+ ["About you","Who knows you best right now?","What do they know that I don't?","Is there one of those things you'd like to tell me?"],
+ ["About you","What's something from your childhood you haven't told me yet?","Is it a funny one or a serious one?","How do you think it shaped you?"],
+ ["About you","What does your family do that might confuse me at first?","Should I join in or stay out of it?","What do you love about them anyway?"],
+ ["About you","What's been the best part of your life so far?","Who was in it?","What would you like to bring into the next part?"],
+ ["About you","What are you saving up for at the moment?","How's it going?","Is money something you find easy to talk about?"],
+ ["About you","What do you do when you're having a rubbish week?","Do people around you notice?","Would you want me to ask, or wait for you to tell me?"],
+ ["Sweet spots","When did you realise you were looking forward to seeing me?","Did it take you by surprise?","What do you feel when we haven't met for a while?"],
+ ["Sweet spots","What do I do that puts you at ease?","Did I know that?","What else would help you feel at home with me?"],
+ ["Sweet spots","What would you miss if we stopped talking tomorrow?","Would you tell me?","What makes you want to keep getting to know me?"],
+ ["Sweet spots","What nice thing have you thought about me but not said?","Want to say it now?","Do you find it easy or hard to say things like that?"],
+ ["Sweet spots","What did you like about me before you knew me well?","And what do you like now?","What are you curious to find out next?"],
+ ["Sweet spots","What do you hope I've noticed about you by now?","Have I?","How do you like people to show they've noticed?"]
 ];
 /* Old favourites: a few cards from the earliest decks, kept to revisit. Mixed into Date.
    Each starts with its own number, so removing one never shifts the others. */
@@ -4573,7 +4612,21 @@ const CUTE = [
  ["What would you like to do on our first proper trip away together?","What are you a little nervous about?","What would you hope we'd know about each other by the end of it?"],
  ["What should I bring when I meet your parents for the first time?","What should I wear?","What would you be hoping they'd notice about me?"],
  ["What do you do when you're happy to see me but trying to act normal?","Does it work?","When did you last feel purely happy to be somewhere with someone?"],
- ["What's something you'd love us to have been doing for fifty years?","Who'd forget and who'd remember?","What do you think makes ordinary love last that long?"]
+ ["What's something you'd love us to have been doing for fifty years?","Who'd forget and who'd remember?","What do you think makes ordinary love last that long?"],
+ ["What's your favourite thing we've eaten together?","What do you remember about that day?","What makes a simple meal feel special to you?"],
+ ["What do you like about how we talk to each other?","Has it changed since the beginning?","What helps you open up to me?"],
+ ["When have you felt most comfortable with me so far?","What were we doing?","What do you think made it feel easy?"],
+ ["What have I done lately that made you smile?","Did you tell me?","What little things make you feel cared for?"],
+ ["Which of our conversations do you still think about?","What stayed with you?","What would you like to talk about more?"],
+ ["What did you think when I first messaged you?","How long did you take to reply, honestly?","What made you want to keep talking to me?"],
+ ["What part of your world would you like to show me next?","Who would be there?","What do you hope I'd like about it?"],
+ ["What do you enjoy most when we spend time together?","Is it what you expected?","How do you feel on the days we meet?"],
+ ["What little thing about me are you already used to?","Did it surprise you at first?","What are you still finding out?"],
+ ["What should our next date be?","Who's planning it?","What would make it one to remember?"],
+ ["What's something about you I should definitely remember?","How would you test me on it?","How does it feel when someone remembers the small stuff?"],
+ ["What would make this week feel a bit special?","Can I help with that?","What do you look forward to most, big or small?"],
+ ["How do you like to be comforted: a hug, a snack or a distraction?","Which one should I try first?","What's the best comfort anyone has ever given you?"],
+ ["What have I got right about you so far?","And what have I got completely wrong?","What would you like me to understand better?"]
 ];
 const DEEPER = [
  ["What were you like before life taught you to be careful?","What was the lesson?","Which part of that person would you like back?"],
@@ -4613,21 +4666,21 @@ const DEEPER = [
 ];
 const BIGTALK = [
  ["If we got married, what would you want the day to feel like?","Who has to be there?","How much is too much to spend on one day?"],
- ["Who should pay for a wedding: us, our parents or a bit of both?","What strings might come with it?","How would we handle family wanting it done their way?"],
+ null,
  ["What do you think makes someone ready for marriage?","Which of those do you have already?","What do we still need to know about each other first?"],
  ["How long do you think two people should date before getting engaged?","What needs to have happened by then?","What pace would feel right for us?"],
- ["What's the difference between living together and being married, for you?","Is it on paper, or something more?","What would change in how you treat me?"],
- ["Our first home: rent, resale or wait for a new flat?","What would you compromise on?","How much of our money would you be comfortable putting into a home?"],
- ["How close to your parents would you want to live?","How close is too close?","What would you need so our home still felt like ours?"],
- ["One joint account, separate accounts or a mix?","What would come out of the shared one?","How would we decide on big purchases?"],
- ["How much should we talk before one of us spends a big amount?","What counts as big for you?","How would you feel if I said no to something you wanted?"],
+ null,
+ null,
+ null,
+ null,
+ null,
  ["How much savings makes you feel safe?","How close are you to that number?","What would you want our plan to be if one of us lost our job?"],
- ["What would you want us to be saving for in our first five years?","Which comes first: home, wedding, travel or a cushion?","How do you feel about living smaller now for something later?"],
- ["Who would do our budget?","Spreadsheet, app or a chat on Sundays?","How can we talk about money without either of us feeling judged?"],
+ null,
+ null,
  ["How would you want to split the housework if we both worked full time?","Which jobs would you never notice needed doing?","How would I tell you that I'm carrying too much?"],
- ["Would you want a helper, a cleaner or neither?","What did your family do?","What parts of running a home do you think we should always do ourselves?"],
- ["What does a good weekday evening look like in our home?","Dinner together, or each doing our own thing?","How much time together does a marriage need, do you think?"],
- ["How often would you like people over at our place?","Can your family drop by without asking?","How would we agree on who has a spare key?"],
+ null,
+ null,
+ null,
  ["How do you feel about sleeping with the lights, the fan or the TV on?","Would separate blankets be sad or sensible?","What small living habits do you think quietly wear couples down?"],
  ["Whose family would we spend the first day of Chinese New Year with, or the festival that matters most to you?","How would we make it fair?","What would you do if one side was upset about it?"],
  ["How would you like me to get on with your parents?","What would you want me to call them?","If they said something that hurt me, what would you do?"],
@@ -4635,27 +4688,78 @@ const BIGTALK = [
  ["How much would you want to give your parents each month, if anything?","Is that fixed for you?","How should we decide what's fair for both families?"],
  ["How many children, if any, feels right to you?","Where does that number come from?","What would we want in place before trying?"],
  ["What kind of parent do you think you'd be: strict, soft or somewhere wobbly?","And what kind would I be?","How would we handle it when we disagree in front of a child?"],
- ["Tuition and a packed timetable, or lots of time to play?","What was yours like?","What would you want a child of ours to grow up believing?"],
- ["Who would you want looking after a baby: one of us, grandparents or infant care?","How would we choose?","What would each of us be giving up, and is that shared evenly?"],
- ["What names do you like for a child?","Are there family rules about it?","What would you want to pass on that has nothing to do with a name?"],
- ["Would you still feel we were a full family if it was only ever the two of us?","What would that life look like?","What would you want us to pour our love into?"],
- ["If one of us wanted to stop working for a while, how would you feel?","For how long?","How would we make sure neither of us felt stuck or owed?"],
+ null,
+ null,
+ null,
+ null,
+ null,
  ["Would you want us to share calendars, locations or neither?","What feels caring, and what feels like being checked on?","How much should two married people tell each other?"],
- ["What would we do if my dream job meant long hours for two years?","What would you need from me?","How do you know when work is taking too much from a marriage?"],
- ["How should we make big decisions: both have to agree, or whoever cares more?","What happens when we're stuck?","When would you be willing to go along with something you didn't choose?"],
+ null,
+ null,
  ["What do you think we should never tell our parents or friends about us?","And who could we go to when we need help?","How do you feel about seeing a counsellor before things get bad?"],
  ["How often should couples check in on how things are going?","Would you like it planned, or as it comes up?","What question would you want us to ask each other every time?"],
  ["How do you want to keep dating after we're married?","Who plans it?","What do you think couples stop doing that they shouldn't?"],
- ["What health habits would you want us to have as a couple?","Which ones would you resist?","How should I bring it up if I'm worried about your health?"],
- ["Have you ever thought about insurance, a will or who'd speak for you in an emergency?","Does it feel morbid or grown-up?","What would you want me to know if something happened to you?"],
+ null,
+ null,
  ["Would we get a pet before anything else?","Who'd wake up early for it?","What do you think it would show us about sharing responsibility?"],
  ["What would you want to keep doing on your own after marriage?","How often?","How do two people stay close without swallowing each other up?"],
- ["How important is it to you that we share a faith or the same traditions?","What would we do at home?","What would you want our wedding, children or festivals to include?"],
- ["What does a wife or husband do, in your head?","Where did you get that picture?","Which parts do you want to keep, and which should we throw out?"],
- ["What would you like us to agree on before we move in together?","What's your one house rule?","How would we fix it if living together was harder than we expected?"],
- ["What do you think the first year of marriage is really like?","Who told you?","What do you think we'd find hardest, and what would we be good at?"]
+ null,
+ null,
+ null,
+ null
 ];
-const FRESH = [["cute", CUTE], ["deeper", DEEPER], ["big", BIGTALK]];
+const EASY = [
+ ["What does your room look like right now?","Is that tidy or messy for you?","Which thing in it says the most about you?"],
+ ["What's your ideal Saturday, from morning to night?","Which part can't be skipped?","What kind of day leaves you feeling recharged?"],
+ ["What do you do in the first hour after work?","Do you like company for it?","What helps you leave the day behind?"],
+ ["What were you like at school: quiet, noisy or somewhere in the middle?","Who did you sit with?","Are you still a bit like that now?"],
+ ["What did your family do on weekends when you were little?","Did you enjoy it back then?","Which part would you like to keep doing?"],
+ ["Who are you closest to in your family?","What do you two usually do together?","What have you learned from them about looking after people?"],
+ ["How did you and your best friend become friends?","What do you still laugh about?","What makes you keep someone in your life for years?"],
+ ["What food did you love as a kid?","Who used to make it for you?","Does it still make you feel looked after?"],
+ ["What are you fussier about than you'd like to admit?","Since when?","And where are you surprisingly easygoing?"],
+ ["What makes you laugh every single time?","Who do you share it with?","What kind of humour makes you feel close to someone?"],
+ ["What do you like doing when it rains all day?","Alone or with someone?","What does feeling cosy look like for you?"],
+ ["What was your first job?","What were you like at it?","What did it teach you about yourself?"],
+ ["What do you like most about your job right now?","What would you swap if you could?","What do you want work to give you, apart from money?"],
+ ["What's your favourite time of day?","What are you usually doing then?","When are you most in the mood for a proper chat?"],
+ ["What do you do when you can't sleep?","What's usually keeping you up?","Who do you tell when something's on your mind?"],
+ ["What are you learning at the moment, properly or just for fun?","What got you into it?","What do you like about being a beginner?"],
+ ["What music do you put on when it's just you?","Would you play it for me?","What do you listen to when you need a lift?"],
+ ["What's the best present you've ever given someone?","How did they react?","How do you like to show people you've been paying attention?"],
+ ["What do you usually do on your birthday?","Big group, small group or just one person?","What makes you feel remembered?"],
+ ["Where do you go when you need to calm down?","How did you find it?","What do you usually feel like when you leave?"],
+ ["What are you scared of that makes no sense at all?","How did it start?","What do you like someone to do when you're scared?"],
+ ["What do people usually come to you for help with?","Do you enjoy being that person?","Who do you go to when it's your turn?"],
+ ["What's your comfort show or film?","How many times have you seen it?","What is it about it that makes you feel better?"],
+ ["What did you get told off for the most as a kid?","Did you ever stop doing it?","What did your parents worry about when it came to you?"],
+ ["Are you closer to your mum's side or your dad's side?","What are they like when they're all together?","Which side do you think you take after?"],
+ ["What are your brothers and sisters like, or what was it like without any?","What did you argue about at home?","What did growing up that way teach you about sharing your life?"],
+ ["What was the last thing that made you tear up?","Happy tears or sad ones?","Are you comfortable letting people see that side of you?"],
+ ["What's your idea of a perfect lazy date?","What are we wearing?","What helps you properly relax around someone?"],
+ ["What have you always wanted someone to do with you?","Why haven't you done it yet?","What makes doing things with someone better than doing them alone?"],
+ ["What do you order when you really want to treat yourself?","What's the occasion?","When did you last do something kind for yourself?"],
+ ["What are you like when you're hungry?","What's the quickest fix?","What other moods of yours should I know the cure for?"],
+ ["What do you like to do with a long weekend?","Stay home, day trip or fly somewhere?","What kind of rest do you actually need these days?"],
+ ["What are you better at than people expect?","How do they usually find out?","How does it feel when someone notices?"],
+ ["Which sound or taste means home to you?","Where does it come from?","What did home feel like when you were growing up?"],
+ ["What have you been thinking about a lot this week?","Is it a good thing or a worry?","Would you like advice, or just someone to hear it?"],
+ ["What's one thing you do every day that you really enjoy?","How long have you been doing it?","What would your days be missing without it?"],
+ ["What small thing can ruin your mood?","And what puts it right again?","What should I do if I see it happening?"],
+ ["Who in your life makes you feel calm?","What is it about them?","What do you think you bring to the people around you?"],
+ ["What would you do with one extra day off every week?","Would you spend it alone?","What do you wish you had more time for?"],
+ ["What do you like about where you live now?","What would you change?","What kind of place do you see yourself in one day?"],
+ ["What's your favourite thing to eat at home?","Who makes it best?","What are meals like in your family?"],
+ ["Are you early starts or slow mornings on holiday?","What do you always pack too much of?","Which trip made you feel most like yourself?"],
+ ["What do you do when you're meeting someone's friends for the first time?","Do you warm up quickly?","What helps you feel included?"],
+ ["When were you happiest this year?","Who was with you?","What would you like more of next year?"],
+ ["What's one thing you'd like to get better at next year?","What's your first step?","How could I cheer you on without nagging?"]
+];
+const FRESH = [["easy", EASY], ["cute", CUTE], ["deeper", DEEPER], ["big", BIGTALK]];
+/* the order they are dealt in: four light ones for every deep one and big one */
+const TURNS = ["easy", "cute", "deeper", "easy", "cute", "big"];
+/* the lighter fine print topics, dealt in turn with the harder ones */
+const LIGHTER = ["Getting together", "About you", "Sweet spots"];
 const FIRST = {
  "date": [
   null,
@@ -5498,9 +5602,9 @@ const ALL = new Map();
 Object.entries(DATA).forEach(([a, list]) => list.forEach((qs, i) => qs && ALL.set(a + ":" + i, { id: a + ":" + i, aud: a, qs, match: false })));
 Object.entries(FIRST).forEach(([a, list]) => list.forEach((qs, i) => qs && ALL.set("first-" + a + ":" + i, { id: "first-" + a + ":" + i, aud: a, qs, match: false, first: true })));
 Object.entries(POOLS).forEach(([k, list]) => list.forEach((qs, i) => ALL.set("type-" + k + ":" + i, { id: "type-" + k + ":" + i, aud: "date", qs, match: true })));
-FINE.forEach(([topic, ...qs], i) => ALL.set("fine:" + i, { id: "fine:" + i, aud: "fine", qs, topic, match: false }));
+FINE.forEach((row, i) => { if (!row) return; const [topic, ...qs] = row; ALL.set("fine:" + i, { id: "fine:" + i, aud: "fine", qs, topic, match: false }); });
 KEEPS.forEach(([n, ...qs]) => ALL.set("keep:" + n, { id: "keep:" + n, aud: "date", qs, match: false }));
-FRESH.forEach(([kind, list]) => list.forEach((qs, i) => ALL.set(kind + ":" + i, { id: kind + ":" + i, aud: "date", qs, match: false, fresh: true, kind })));
+FRESH.forEach(([kind, list]) => list.forEach((qs, i) => qs && ALL.set(kind + ":" + i, { id: kind + ":" + i, aud: "date", qs, match: false, fresh: true, kind })));
 KNOW.forEach((qs, i) => ALL.set("know:" + i, { id: "know:" + i, aud: "date", qs, match: false, know: true }));
 
 const $ = (s) => document.querySelector(s);
@@ -5536,7 +5640,7 @@ let shown = {};
 try { const d = JSON.parse(localStorage.getItem("askie-decks2") || "null"); if (d && typeof d === "object") shown = d; } catch (e) {}
 /* When the Date questions are rewritten, bump DATE_SET: old Date progress is cleared so the new
    cards aren't mistaken for seen ones. Friends, Colleagues and saved questions are untouched. */
-const DATE_SET = "couples-3";
+const DATE_SET = "couples-4";
 try {
   const was = localStorage.getItem("askie-date-set");
   if (was && was.startsWith("couples-")) {
@@ -5625,10 +5729,10 @@ function pairNote() {
   return out;
 }
 function threadsFor(a) {
-  if (a === "fine") return FINE.map((_, i) => ALL.get("fine:" + i));
+  if (a === "fine") return FINE.map((_, i) => ALL.get("fine:" + i)).filter(Boolean);
   const gen = (FIRST[a] || []).map((_, i) => ALL.get("first-" + a + ":" + i)).concat(DATA[a].map((_, i) => ALL.get(a + ":" + i))).filter(Boolean);
   if (a !== "date") return gen;
-  const m = FRESH.flatMap(([kind, list]) => list.map((_, i) => ALL.get(kind + ":" + i))).concat(KNOW.map((_, i) => ALL.get("know:" + i)), KEEPS.map(([n]) => ALL.get("keep:" + n)));
+  const m = FRESH.flatMap(([kind, list]) => list.map((_, i) => ALL.get(kind + ":" + i)).filter(Boolean)).concat(KNOW.map((_, i) => ALL.get("know:" + i)), KEEPS.map(([n]) => ALL.get("keep:" + n)));
   poolKeys().forEach((k) => (POOLS[k] || []).forEach((_, i) => m.push(ALL.get("type-" + k + ":" + i))));
   return m.concat(gen);
 }
@@ -5638,8 +5742,11 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.fl
 function buildDeck() {
   const all = deckThreads(aud).filter((t) => !isSeen(t.id));
   const pick = (f) => shuffle(all.filter(f).map((t) => t.id));
+  if (aud === "fine") { const easy = (t) => LIGHTER.includes(t.topic); return interleave(pick(easy), pick((t) => !easy(t))); }
   const f = pick((t) => t.first);
-  const others = interleave(...FRESH.map(([kind]) => pick((t) => t.kind === kind))).concat(interleave(pick((t) => t.know), pick((t) => t.match), pick((t) => !t.know && !t.match && !t.fresh && !t.first)));
+  const byKind = {}; FRESH.forEach(([kind]) => { byKind[kind] = pick((t) => t.kind === kind); });
+  const turns = TURNS.map((kind, i) => byKind[kind].filter((_, j) => { const slots = TURNS.map((k, s) => k === kind ? s : -1).filter((s) => s >= 0); return slots[j % slots.length] === i; }));
+  const others = interleave(...turns).concat(interleave(pick((t) => t.know), pick((t) => t.match), pick((t) => !t.know && !t.match && !t.fresh && !t.first)));
   /* friends and colleagues open with first-meeting questions; dates open with couple questions,
      with the "still getting to know you" ones mixed in */
   const d = aud === "date" ? others.splice(0, 6) : f.splice(0, 5);
@@ -5965,7 +6072,9 @@ async function stretch(code) {
   const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode("askie room"), iterations: 300000 }, base, 512));
   return [bits.slice(0, 32), bits.slice(32)];
 }
-const inviteUrl = () => location.origin + location.pathname + "#" + room.code;
+/* the code on show before anyone has sent it: the game only starts once the link is sent or copied */
+let nextCode = "";
+const inviteUrl = () => location.origin + location.pathname + "#" + (room ? room.code : nextCode);
 const still = () => reduced() || document.hidden || view !== "play";
 
 async function seal(r, msg) {
@@ -6032,10 +6141,11 @@ function follow() {
 function receiveHere(r, m) {
   if (!m || typeof m.from !== "string" || m.from === r.me) return;
   if (m.bye) { r.others.delete(m.from); syncTogether(); return; }
-  const first = !r.others.size;
+  const joined = !r.others.has(m.from), first = !r.others.size;
   r.others.set(m.from, Date.now());
   if (m.hello) { sendHere(r); sendCard(r); }
-  if (first && !r.met) { r.met = true; toast("You're both here. Same card, both phones."); if (!$("#together").hidden) closeTogether(); }
+  if (first && !r.met) { r.met = true; toast("Connected. You're on the same card."); if (!$("#together").hidden) closeTogether(); }
+  else if (joined && m.hello && r.others.size > 1) toast(`Someone joined. ${r.others.size + 1} of you are here.`);
   syncTogether();
 }
 async function openRoom(code, host) {
@@ -6091,28 +6201,38 @@ function closeRoom(forget) {
 const togetherSheet = $("#together"), togetherBtn = $("#open-together");
 function syncTogether() {
   const on = room && room.relays.some((c) => c.connected), here = on && room.others.size > 0;
-  const text = !room ? "Play together" : !on ? "Connecting…" : here ? "You're both here" : "Waiting for them";
+  const all = room ? room.others.size + 1 : 1;
+  const text = !room ? "Play together" : !on ? "Connecting…" : !here ? "Waiting for them" : all > 2 ? all + " of you here" : "You're both here";
   if (togetherBtn.textContent !== text) togetherBtn.textContent = text;
   togetherBtn.classList.toggle("here", !!here); togetherBtn.classList.toggle("wait", !!room && !here);
-  $("#together-link").hidden = $("#leave-room").hidden = !room;
-  if (room) $("#together-url").value = inviteUrl().replace("https://", "");
-  $("#together-say").textContent = here ? "You're both on the same card. Either of you can peel, swipe or switch."
-    : "Send them a link. You'll both see the same card, each on your own phone, and either of you can peel or swipe.";
+  $("#leave-room").hidden = !room;
+  $("#together-url").textContent = inviteUrl().replace("https://", "");
+  $("#together-say").textContent = here ? "You're all on the same card. Send the link to anyone else who wants to join."
+    : "Anyone with this link sees the same card as you, live. Everyone can peel and swipe.";
 }
-function openTogether() { syncTogether(); togetherSheet.hidden = false; scrim.hidden = false; $("#send-link").focus(); }
+function openTogether() { if (!room) nextCode = roomCode(); $("#send-to").hidden = true; syncTogether(); togetherSheet.hidden = false; scrim.hidden = false; $("#send-link").focus(); }
 function closeTogether() { togetherSheet.hidden = true; scrim.hidden = true; togetherBtn.focus(); }
+const startRoom = () => { if (!room) openRoom(nextCode, true); };
 async function copyLink() {
+  startRoom();
   try { await navigator.clipboard.writeText(inviteUrl()); toast("Link copied"); }
-  catch (e) { $("#together-url").focus(); $("#together-url").select(); toast("Press and hold the link to copy it"); }
+  catch (e) { getSelection().selectAllChildren($("#together-url")); toast("Press and hold the link to copy it"); }
 }
 togetherBtn.addEventListener("click", openTogether);
 $("#close-together").addEventListener("click", closeTogether);
 $("#send-link").addEventListener("click", async () => {
-  if (!room) openRoom(roomCode(), true);
-  if (!navigator.share) { copyLink(); return; }
-  try { await navigator.share({ title: "Askie", text: "Pick a card with me?", url: inviteUrl() }); }
-  catch (e) { if (e.name !== "AbortError" && room) copyLink(); }
+  startRoom();
+  const url = inviteUrl(), text = "Pick a card with me?";
+  /* phones open their own share menu, with every app on them; otherwise offer the usual three */
+  if (navigator.share) {
+    try { await navigator.share({ title: "Askie", text, url }); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  $("#to-whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(text + " " + url);
+  $("#to-telegram").href = "https://t.me/share/url?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent(text);
+  $("#to-email").href = "mailto:?subject=Askie&body=" + encodeURIComponent(text + " " + url);
+  $("#send-to").hidden = false;
 });
+$("#together-url").addEventListener("copy", startRoom);
 $("#copy-link").addEventListener("click", copyLink);
 $("#leave-room").addEventListener("click", () => { closeRoom(true); closeTogether(); toast("Back to just you"); });
 /* phones drop the connection when locked: catch up as soon as the page is back */
