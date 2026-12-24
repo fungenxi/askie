@@ -85,6 +85,20 @@ header { display: flex; justify-content: space-between; align-items: center; gap
 .seg button:hover { color: var(--ink); }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 
+.who-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.together-btn { background: none; border: 0; padding: 10px 0; margin: -10px 0; cursor: pointer; font-weight: 600; font-size: .88rem; color: var(--accent); white-space: nowrap; }
+.together-btn:hover { text-decoration: underline; }
+.together-btn.wait, .together-btn.here { display: inline-flex; align-items: center; gap: 8px; }
+.together-btn.wait::before, .together-btn.here::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--accent); }
+.together-btn.here::before { background: var(--accent); }
+.together-btn.wait::before { animation: breathe 1.8s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .together-btn.wait::before { animation: none; } }
+.say { margin: 0; font: 400 1.12rem/1.45 var(--f-q); color: var(--ink); text-wrap: pretty; }
+.fine-note { margin: 0; font-size: .86rem; color: var(--ink-soft); }
+.link-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.link-row input { min-width: 0; height: 50px; border: 1px solid var(--line); border-radius: 12px; background: transparent; color: var(--ink-soft); padding: 0 14px; font: 500 16px var(--f-ui); text-overflow: ellipsis; }
+
 /* Depth meter */
 .meter { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .meter .step { display: flex; flex-direction: column; gap: 7px; font-size: .82rem; font-weight: 600; color: var(--ink-faint); transition: color .4s; }
@@ -258,7 +272,7 @@ li.is-seen .lq { color: var(--ink-soft); }
 .opt-btn { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 14px 0; color: var(--accent); font-weight: 600; font-size: 1rem; cursor: pointer; }
 .opt-btn:last-of-type { border-bottom: 1px solid var(--line); }
 .opt-btn:hover { color: var(--accent-hover); }
-.toast { position: fixed; z-index: 50; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: calc(100% - 32px); background: var(--accent); color: var(--accent-ink); padding: 12px 18px; border-radius: 12px; font-weight: 600; font-size: .92rem; box-shadow: var(--shadow); animation: up .3s cubic-bezier(.22,.8,.3,1); text-align: center; }
+.toast { position: fixed; z-index: 50; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); background: var(--accent); color: var(--accent-ink); padding: 12px 18px; border-radius: 12px; font-weight: 600; font-size: .92rem; box-shadow: var(--shadow); animation: up .3s cubic-bezier(.22,.8,.3,1); text-align: center; }
 
 /* Types */
 .type-pick { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
@@ -292,7 +306,10 @@ li.is-seen .lq { color: var(--ink-soft); }
   </header>
 
   <section class="who" aria-label="Who are you talking with?">
-    <span class="label">Who are you talking with?</span>
+    <div class="who-top">
+      <span class="label">Who are you talking with?</span>
+      <button type="button" class="together-btn" id="open-together" aria-haspopup="dialog">Play together</button>
+    </div>
     <div class="seg" role="group">
       <button type="button" id="aud-date" data-aud="date" aria-pressed="true">Date</button>
       <button type="button" id="aud-friends" data-aud="friends" aria-pressed="false">Friends</button>
@@ -364,6 +381,23 @@ li.is-seen .lq { color: var(--ink-soft); }
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<div class="sheet" id="together" role="dialog" aria-modal="true" aria-labelledby="together-title" hidden>
+  <div class="sheet-head">
+    <h2 id="together-title">Play together</h2>
+    <button type="button" class="close" id="close-together" aria-label="Close play together">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <p class="say" id="together-say"></p>
+  <button type="button" class="btn btn-main" id="send-link">Send the link</button>
+  <div class="link-row" id="together-link" hidden>
+    <input type="text" id="together-url" readonly aria-label="Your link">
+    <button type="button" class="btn" id="copy-link">Copy</button>
+  </div>
+  <p class="fine-note">Only the card you're on is shared. Your saved questions stay on your phone.</p>
+  <button type="button" class="text-btn" id="leave-room" hidden>Stop playing together</button>
+</div>
 
 <div class="sheet" id="jokes" role="dialog" aria-modal="true" aria-labelledby="jokes-title" hidden>
   <div class="sheet-head">
@@ -5638,7 +5672,7 @@ function buildStack(animate) {
   markSeen(cur, layer);
   stack.innerHTML = cur.qs.map((q, i) => `
     <article class="card" data-layer="${i}" aria-label="${LAYERS[i]} question">
-      <div class="card-top"><span class="tag">${LAYERS[i]}</span><span class="num">${cur.topic || (cur.match ? "for " + pairName() : (i + 1) + " of 3")}</span></div>
+      <div class="card-top"><span class="tag">${LAYERS[i]}</span><span class="num">${cur.topic || (cur.match && typesSet() ? "for " + pairName() : (i + 1) + " of 3")}</span></div>
       <p class="q">${q}</p>
     </article>`).join("");
   layoutStack();
@@ -5673,7 +5707,7 @@ function updateControls() {
 
 function flyOff(el, to, ms) {
   return new Promise((res) => {
-    if (reduced()) { res(); return; }
+    if (still()) { res(); return; }
     const from = getComputedStyle(el).transform;
     el.classList.add("dragging");
     const a = el.animate([{ transform: from, opacity: 1 }, { transform: to, opacity: 0 }], { duration: ms || 420, easing: "cubic-bezier(.45,0,.7,.45)", fill: "forwards" });
@@ -5681,36 +5715,40 @@ function flyOff(el, to, ms) {
   });
 }
 
-async function peel() {
+/* theirs: the other phone made this move, so don't send it back */
+async function peel(theirs) {
   if (busy) return;
   if (layer >= 2) { newQuestion(1); return; }
   busy = true;
   const top = cards()[layer];
   layer++; updateControls(); markSeen(cur, layer);
+  if (!theirs) share();
   await flyOff(top, "translateY(-115%) rotate(-5deg)");
   top.style.transform = ""; top.classList.remove("dragging");
   layoutStack(); busy = false;
 }
 
-function back() {
+function back(theirs) {
   if (busy || layer === 0) return;
   layer--;
+  if (!theirs) share();
   const c = cards()[layer];
   layoutStack();
-  if (!reduced()) c.animate([{ transform: "translateY(-115%) rotate(-5deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 420, easing: "cubic-bezier(.22,.8,.3,1)" });
+  if (!still()) c.animate([{ transform: "translateY(-115%) rotate(-5deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 420, easing: "cubic-bezier(.22,.8,.3,1)" });
 }
 
-async function newQuestion(dir) {
+async function newQuestion(dir, theirs) {
   if (busy) return;
   busy = true;
-  if (view === "play" && !reduced() && cards().length) {
+  if (!still() && cards().length) {
     const top = cards()[layer];
     cards().filter((c) => c !== top).forEach((c) => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }));
     await flyOff(top, `translateX(${(dir || 1) * 120}%) rotate(${(dir || 1) * 10}deg)`, 340);
   }
-  cur = nextThread(); layer = 0;
-  buildStack(view === "play");
+  if (theirs) { cur = theirs.cur; layer = theirs.layer; } else { cur = nextThread(); layer = 0; }
+  buildStack(!still());
   busy = false;
+  if (!theirs) share();
 }
 
 function toggleSave(id, l) {
@@ -5747,8 +5785,8 @@ function endDrag(e) {
 stack.addEventListener("pointerup", endDrag);
 stack.addEventListener("pointercancel", endDrag);
 
-$("#peel").addEventListener("click", peel);
-backBtn.addEventListener("click", back);
+$("#peel").addEventListener("click", () => peel());
+backBtn.addEventListener("click", () => back());
 $("#next").addEventListener("click", () => newQuestion(1));
 saveBtn.addEventListener("click", () => cur && toggleSave(cur.id, layer));
 
@@ -5811,7 +5849,7 @@ $("#list").addEventListener("click", (e) => {
   if (e.target.closest("[data-new-session]")) { newSession(); return; }
   if (e.target.closest("[data-new-deck]")) { newDeck(); return; }
   const p = e.target.closest("[data-play]");
-  if (p) { cur = ALL.get(p.dataset.play); layer = 0; setView("play"); buildStack(true); window.scrollTo({ top: 0 }); }
+  if (p) { cur = ALL.get(p.dataset.play); layer = 0; setView("play"); buildStack(true); share(); window.scrollTo({ top: 0 }); }
 });
 $("#search").addEventListener("input", () => renderBrowse(false));
 function setFilter(which) {
@@ -5902,10 +5940,196 @@ function openJokes() { nextJoke(); jokesSheet.hidden = false; scrim.hidden = fal
 function closeJokes() { jokesSheet.hidden = true; scrim.hidden = true; $("#open-jokes").focus(); }
 $("#open-jokes").addEventListener("click", openJokes);
 $("#close-jokes").addEventListener("click", closeJokes);
-const anySheetOpen = () => !sheet.hidden || !jokesSheet.hidden;
-function closeAny() { if (!sheet.hidden) closeSettings(); if (!jokesSheet.hidden) closeJokes(); }
+const anySheetOpen = () => !sheet.hidden || !jokesSheet.hidden || !togetherSheet.hidden;
+function closeAny() { if (!sheet.hidden) closeSettings(); if (!jokesSheet.hidden) closeJokes(); if (!togetherSheet.hidden) closeTogether(); }
 scrim.addEventListener("click", closeAny);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && anySheetOpen()) closeAny(); });
+
+/* ---------- Play together ----------
+   Two phones, one card. The invite link carries a random code after the #, which browsers never send to a server.
+   Both phones turn that code into a channel name and an encryption key, then pass "which card we're on" through
+   free public relays. The relays only ever see scrambled text. Two are used at once in case one is down.
+   Only card ids travel, never question text, so nothing received is ever put on the page as HTML. */
+const RELAYS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
+const ROOM_LIFE = 6 * 60 * 60; /* seconds a room is remembered after its last move */
+const CODE = /^[A-Za-z0-9_-]{22}$/;
+let room = null, relayLib = null;
+const b64 = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+const randomCode = () => b64(crypto.getRandomValues(new Uint8Array(16)));
+const digest = async (s) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+const inviteUrl = () => location.origin + location.pathname + "#with=" + room.code;
+const still = () => reduced() || document.hidden || view !== "play";
+
+async function seal(r, msg) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const body = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, r.key, new TextEncoder().encode(JSON.stringify(msg))));
+  const out = new Uint8Array(12 + body.length); out.set(iv); out.set(body, 12);
+  return b64(out);
+}
+async function unseal(r, text) {
+  const raw = unb64(text);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(0, 12) }, r.key, raw.slice(12))));
+}
+function loadRelayLib() {
+  return relayLib || (relayLib = new Promise((ok, no) => {
+    const s = document.createElement("script");
+    s.src = "mqtt.min.js"; s.onload = ok; s.onerror = () => { relayLib = null; no(new Error("relay library")); };
+    document.head.appendChild(s);
+  }));
+}
+const rememberRoom = () => { try { localStorage.setItem("askie-room", JSON.stringify({ code: room.code, at: Date.now() })); } catch (e) {} };
+const forgetRoom = () => { try { localStorage.removeItem("askie-room"); } catch (e) {} };
+
+function send(r, kind, text, options) {
+  r.relays.forEach((c) => { if (c.connected) c.publish(r.channel + "/" + kind, text, options || { qos: 0 }); });
+}
+async function sendCard(r) {
+  if (!r.card || !r.key) return;
+  const text = await seal(r, r.card);
+  if (room === r) send(r, "card", text, { qos: 0, retain: true, properties: { messageExpiryInterval: ROOM_LIFE } });
+}
+async function sendHere(r, hello) {
+  if (!r.key) return;
+  const text = await seal(r, { from: r.me, hello: !!hello });
+  if (room === r) send(r, "here", text);
+}
+/* tell the other phone where we are; called after every move made on this one */
+function share() {
+  if (!room || !cur) return;
+  room.want = null;
+  room.card = { n: (room.card ? room.card.n : 0) + 1, by: room.me, aud, id: cur.id, layer };
+  rememberRoom(); sendCard(room);
+}
+const newer = (a, b) => !b || a.n > b.n || (a.n === b.n && a.by > b.by);
+function receiveCard(r, m) {
+  const ok = m && Number.isInteger(m.n) && typeof m.by === "string" && Object.hasOwn(AUD_NAMES, m.aud) && [0, 1, 2].includes(m.layer);
+  if (!ok || m.by === r.me) return;
+  if (!newer(m, r.card)) { if (m.n !== r.card.n || m.by !== r.card.by) sendCard(r); return; }
+  const t = ALL.get(m.id);
+  if (!t) { toast("They're on a different version of Askie. Refresh both phones."); return; }
+  r.card = m; r.want = { cur: t, layer: m.layer, aud: m.aud };
+  rememberRoom(); follow();
+}
+/* move this phone to where the other one is, once any swipe in progress has finished */
+function follow() {
+  if (!room || !room.want) return;
+  if (busy || drag) { clearTimeout(room.later); room.later = setTimeout(follow, 80); return; }
+  const to = room.want; room.want = null;
+  if (to.aud !== aud) { switchAud(to.aud, to); toast(`They opened ${AUD_NAMES[to.aud]}`); }
+  else if (to.cur !== cur) newQuestion(1, to);
+  else if (to.layer === layer + 1) peel(true);
+  else if (to.layer === layer - 1) back(true);
+  else if (to.layer !== layer) { layer = to.layer; layoutStack(); markSeen(cur, layer); }
+}
+function receiveHere(r, m) {
+  if (!m || typeof m.from !== "string" || m.from === r.me) return;
+  if (m.bye) { r.others.delete(m.from); syncTogether(); return; }
+  const first = !r.others.size;
+  r.others.set(m.from, Date.now());
+  if (m.hello) { sendHere(r); sendCard(r); }
+  if (first && !r.met) { r.met = true; toast("You're both here. Same card, both phones."); if (!$("#together").hidden) closeTogether(); }
+  syncTogether();
+}
+async function openRoom(code, host) {
+  closeRoom(false);
+  const r = room = { code, me: randomCode(), relays: [], others: new Map(), card: null, want: null, met: false };
+  rememberRoom(); syncTogether();
+  if (host) share();
+  try {
+    const [name, secret] = await Promise.all([digest("askie channel " + code), digest("askie key " + code), loadRelayLib()]);
+    if (room !== r) return;
+    r.channel = "askie/" + b64(name).slice(0, 32);
+    r.key = await crypto.subtle.importKey("raw", secret, "AES-GCM", false, ["encrypt", "decrypt"]);
+    r.bye = await seal(r, { from: r.me, bye: true });
+  } catch (e) {
+    if (room === r) { closeRoom(true); toast("Couldn't start playing together. Check your connection and try again."); }
+    return;
+  }
+  if (room !== r) return;
+  r.relays = RELAYS.map((url) => {
+    const c = mqtt.connect(url, { protocolVersion: 5, clientId: "askie-" + randomCode(), clean: true, reconnectPeriod: 4000, connectTimeout: 10000, keepalive: 30, resubscribe: false });
+    c.on("connect", () => {
+      c.subscribe(r.channel + "/+", { qos: 0, nl: true }, () => {
+        if (room !== r) return;
+        syncTogether(); sendHere(r, true); sendCard(r);
+        /* nobody has set a card yet: start from the one on this phone */
+        setTimeout(() => { if (room === r && !r.card) share(); }, 4000);
+      });
+    });
+    c.on("message", async (topic, payload) => {
+      let m; try { m = await unseal(r, new TextDecoder().decode(payload)); } catch (e) { return; }
+      if (room !== r) return;
+      if (topic.endsWith("/card")) receiveCard(r, m); else receiveHere(r, m);
+    });
+    c.on("close", () => { if (room === r) syncTogether(); });
+    c.on("error", () => {});
+    return c;
+  });
+  r.beat = setInterval(() => {
+    sendHere(r);
+    r.others.forEach((at, id) => { if (Date.now() - at > 40000) r.others.delete(id); });
+    syncTogether();
+  }, 12000);
+}
+function closeRoom(forget) {
+  const r = room; if (!r) return;
+  if (r.bye) send(r, "here", r.bye);
+  clearInterval(r.beat); clearTimeout(r.later);
+  r.relays.forEach((c) => c.end());
+  room = null; if (forget) forgetRoom();
+  syncTogether();
+}
+
+const togetherSheet = $("#together"), togetherBtn = $("#open-together");
+function syncTogether() {
+  const on = room && room.relays.some((c) => c.connected), here = on && room.others.size > 0;
+  const text = !room ? "Play together" : !on ? "Connecting…" : here ? "You're both here" : "Waiting for them";
+  if (togetherBtn.textContent !== text) togetherBtn.textContent = text;
+  togetherBtn.classList.toggle("here", !!here); togetherBtn.classList.toggle("wait", !!room && !here);
+  $("#together-link").hidden = $("#leave-room").hidden = !room;
+  if (room) $("#together-url").value = inviteUrl();
+  $("#together-say").textContent = here ? "You're both on the same card. Either of you can peel, swipe or switch."
+    : "Send them a link. You'll both see the same card, each on your own phone, and either of you can peel or swipe.";
+}
+function openTogether() { syncTogether(); togetherSheet.hidden = false; scrim.hidden = false; $("#send-link").focus(); }
+function closeTogether() { togetherSheet.hidden = true; scrim.hidden = true; togetherBtn.focus(); }
+async function copyLink() {
+  try { await navigator.clipboard.writeText(inviteUrl()); toast("Link copied"); }
+  catch (e) { $("#together-url").focus(); $("#together-url").select(); toast("Press and hold the link to copy it"); }
+}
+togetherBtn.addEventListener("click", openTogether);
+$("#close-together").addEventListener("click", closeTogether);
+$("#send-link").addEventListener("click", async () => {
+  if (!room) openRoom(randomCode(), true);
+  if (!navigator.share) { copyLink(); return; }
+  try { await navigator.share({ title: "Askie", text: "Pick a card with me?", url: inviteUrl() }); }
+  catch (e) { if (e.name !== "AbortError" && room) copyLink(); }
+});
+$("#copy-link").addEventListener("click", copyLink);
+$("#leave-room").addEventListener("click", () => { closeRoom(true); closeTogether(); toast("Back to just you"); });
+/* phones drop the connection when locked: catch up as soon as the page is back */
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !room) return;
+  room.relays.forEach((c) => { if (!c.connected) c.reconnect(); });
+  sendHere(room, true); follow();
+});
+window.addEventListener("pagehide", () => { if (room && room.bye) send(room, "here", room.bye); });
+/* an invite in the address wins; otherwise pick up a recent room after a refresh */
+function joinFromAddress() {
+  const m = location.hash.match(/^#with=(.+)$/);
+  if (!m) return false;
+  try { history.replaceState(null, "", "#play"); } catch (e) {}
+  if (!CODE.test(m[1])) { toast("That link looks incomplete. Ask them to send it again."); return true; }
+  if (!room || room.code !== m[1]) openRoom(m[1], false);
+  return true;
+}
+function resumeRoom() {
+  try {
+    const s = JSON.parse(localStorage.getItem("askie-room") || "null");
+    if (s && CODE.test(s.code) && Date.now() - s.at < ROOM_LIFE * 1000) openRoom(s.code, false); else forgetRoom();
+  } catch (e) {}
+}
 
 /* ---------- Views + audience ---------- */
 function setView(v, fromHash) {
@@ -5919,9 +6143,9 @@ function setView(v, fromHash) {
   if (!fromHash) { try { history.replaceState(null, "", "#" + view); } catch (e) {} }
 }
 document.querySelectorAll(".views button").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
-window.addEventListener("hashchange", () => setView(location.hash === "#browse" ? "browse" : "play", true));
+window.addEventListener("hashchange", () => joinFromAddress() || setView(location.hash === "#browse" ? "browse" : "play", true));
 
-function switchAud(a) {
+function switchAud(a, theirs) {
   if (a === aud) return;
   spots[aud] = { cur, layer };
   aud = a;
@@ -5929,10 +6153,11 @@ function switchAud(a) {
   document.querySelectorAll(".who .seg button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.aud === (a === "fine" ? "date" : a) ? "true" : "false"));
   syncTypes(); syncFoot();
   busy = false;
-  const back = spots[aud];
+  const back = theirs || spots[aud];
   if (back && back.cur) { cur = back.cur; layer = back.layer; } else { cur = nextThread(); layer = 0; }
   buildStack(false);
   if (view === "browse") renderBrowse(false);
+  if (!theirs) share();
 }
 function syncFoot() {
   const fine = aud === "fine", onDate = fine || aud === "date";
@@ -5960,6 +6185,7 @@ buildStack(false);
 updateHistoryCounts();
 $("#saved-n").textContent = saved.length;
 setView(location.hash === "#browse" ? "browse" : "play", true);
+if (!joinFromAddress()) resumeRoom();
 </script>
 
 </body>
