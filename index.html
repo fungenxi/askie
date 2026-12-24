@@ -321,11 +321,13 @@ li.is-seen .lq { color: var(--ink-soft); }
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.3-8.9-8.6C1.7 8.2 3.6 5 6.9 5c2 0 3.3 1.1 5.1 2.9C13.8 6.1 15.1 5 17.1 5c3.3 0 5.2 3.2 3.8 6.4C19 15.7 12 20 12 20z"/></svg><span class="lbl">Save</span>
       </button>
     </div>
-    <p class="how">Tap to peel · swipe for a new question</p>
+    <p class="how" id="how">Tap to peel · swipe for a new question</p>
     <div class="foot">
       <button type="button" class="foot-link" id="new-deck">New deck</button>
-      <span class="dot" aria-hidden="true">·</span>
+      <span class="dot" id="deck-dot" aria-hidden="true">·</span>
       <button type="button" class="foot-link" id="open-jokes" aria-haspopup="dialog">Need a laugh?</button>
+      <span class="dot" id="fine-dot" aria-hidden="true">·</span>
+      <button type="button" class="foot-link" id="open-fine">The fine print</button>
     </div>
   </section>
 
@@ -389,7 +391,7 @@ li.is-seen .lq { color: var(--ink-soft); }
 
 <script>
 const LAYERS = ["Light", "Medium", "Deep"];
-const AUD_NAMES = { date: "Date", friends: "Friends", work: "Colleagues" };
+const AUD_NAMES = { date: "Date", friends: "Friends", work: "Colleagues", fine: "The fine print" };
 const SWATCH = ["var(--c-light)", "var(--c-medium)", "var(--c-deep-mark)"];
 
 const DATA = {
@@ -4472,6 +4474,57 @@ const JOKES = {
   ]
  }
 };
+/* The fine print: the awkward but important questions, as [topic, light, medium, deep]. Opened from the Date tab. */
+const FINE = [
+ ["What we are","If someone asked you what we are, what would you say?","Would you say the same thing with me standing there?","What do you want this to be, and is any part of you hoping I won't ask?"],
+ ["What we are","Are you seeing or messaging anyone else at the moment?","How would you like us to handle that from here?","What would being exclusive actually change for you?"],
+ ["What we are","How fast do you usually move when you like someone?","Has that ever got you into trouble?","Is there anything about our pace that's been worrying you?"],
+ ["What we are","How long after your last relationship did you start dating again?","Did it feel long enough?","Are you ready for this, or are you hoping it will make you ready?"],
+ ["Exes","Which of your exes would give you a decent reference?","And which one wouldn't?","What would they say you did wrong, and would they be right?"],
+ ["Exes","Are you still in touch with anyone you've dated?","Would you tell me if one of them messaged tonight?","Is there anyone you'd find it hard to say no to if they came back?"],
+ ["Exes","What's the usual reason things end for you?","Who tends to do the ending?","What pattern are you scared of repeating with me?"],
+ ["Exes","Have you ever stayed with someone longer than you should have?","What kept you there?","Would you tell me if you were unhappy, or would I have to find out?"],
+ ["Faithfulness","Is liking an old flame's holiday photos fine or not fine?","What about messaging them late at night?","Where exactly does cheating start for you?"],
+ ["Faithfulness","Do you think someone who cheated once can really change?","Have you seen it happen?","Have you ever cheated or been cheated on, and what did it leave behind?"],
+ ["Faithfulness","How do you feel about me having close friends I could, in theory, fancy?","What would you want to know about them?","When does a fair worry turn into controlling someone?"],
+ ["Money","Do you know roughly what you spent last month?","Would you show me?","Do you have any debts or money commitments I should know about before this gets serious?"],
+ ["Money","What's the most you'd lend a friend or relative?","Have you ever not got it back?","Does anyone depend on you for money now, or are they likely to later?"],
+ ["Money","If one of us earned twice as much as the other, how should we split things?","Would you be comfortable being the one earning less?","What would make you feel used, or small, when it comes to money?"],
+ ["Money","Would you sign a prenup?","What would you think if I asked for one?","What would you want to happen to what we'd built if we didn't last?"],
+ ["Money","What's the riskiest thing you've ever done with money?","Would you do it again?","Would you tell me if you'd lost a lot, and how soon?"],
+ ["Kids","How do you feel when someone hands you a baby?","Do you picture having kids of your own?","If we wanted different things on this, would you say so now or hope one of us changes?"],
+ ["Kids","How old is too old to become a parent, for you?","Do you have a timeline in your head?","What would you want us to do if it turned out to be difficult, or not possible?"],
+ ["Kids","Who did most of the parenting when you were little?","Would you do it the same way?","If we had a child, whose career would slow down, honestly?"],
+ ["Family","Would your family have a problem with anything about me?","Would they tell me, or only tell you?","If they didn't approve, what would you do?"],
+ ["Family","How often do you talk to your parents?","How much of a say do they get in your life?","When they and your partner disagree, whose side do you usually end up on?"],
+ ["Family","Who'll look after your parents when they're older?","Have you all actually talked about it?","Would you want them to live with us one day, and what if I didn't?"],
+ ["Family","Is there someone in your family you don't speak to?","How do people explain it to outsiders?","What should I know about your family before I'm part of it?"],
+ ["Body and closeness","Are you comfortable talking about sex, or are you already looking at the ceiling?","What makes it easier to talk about?","What would you want a partner to know, and never to assume?"],
+ ["Body and closeness","When did you last have a sexual health check?","Would you be up for us both doing one?","Is there anything about your health, or what we'd do about contraception, that we should talk through first?"],
+ ["Body and closeness","How important is physical closeness to you in a relationship?","What happens to it when you're stressed?","How would you want to be told if one of us wanted more, or less, than the other?"],
+ ["Body and closeness","Is there anything you want to wait for?","What does waiting mean to you?","Have you ever felt pushed, and how can I make sure you never feel that with me?"],
+ ["Health","What do you do when you're not feeling well: tell everyone or tell no one?","Why that way?","Is there anything about your health, body or mind, that a partner should understand?"],
+ ["Health","Have you ever talked to a therapist, or thought about it?","What did you make of it?","When things get really bad for you, what does it look like, and what should I do?"],
+ ["Health","How much do you drink, smoke or gamble in a normal month?","Has anyone who loves you ever mentioned it?","Is there a habit you'd find hard to give up even if it was hurting us?"],
+ ["Anger","What does your temper look like at its worst?","When did somebody last see it?","Has anyone ever been afraid of you, or have you ever been afraid of someone you loved?"],
+ ["Anger","Do you ever give people the silent treatment?","What's the longest it's lasted?","What should neither of us ever say or do, however angry we are?"],
+ ["Anger","What feedback have you heard from more than one person?","Did you believe it the first time?","What are you really doing about it?"],
+ ["Beliefs","How much does religion shape your week, if at all?","Would you want your partner to share it?","Would either of us be expected to convert, or to raise children a certain way?"],
+ ["Beliefs","What do you never bring up at a family dinner?","Where do you actually stand on it?","Which belief of mine would make you walk away?"],
+ ["Beliefs","Who should cook, clean and remember the birthdays?","What did you see growing up?","What do you expect of me that you've never said out loud?"],
+ ["The future","Do you want to get married?","By when, roughly, if you're honest?","If I never wanted to, would you stay?"],
+ ["The future","Could you see yourself living in another country for good?","What would you have to leave behind?","Whose life would you expect to move, yours or mine?"],
+ ["The future","Is there a big plan in your life that I'm not in yet?","When were you going to tell me?","What wouldn't you give up for me, and should I know that now?"],
+ ["The future","Would you want to live together before getting married?","How long before, and where?","What would worry you most about sharing a home with me?"],
+ ["Your past","If I googled you properly, what would I find?","Is there anything you'd want to explain first?","What's something I'd be hurt to find out from somebody else?"],
+ ["Your past","What's the biggest thing you've had to be forgiven for?","Did they forgive you?","Is there anything you haven't told me because you think I'd leave?"],
+ ["Your past","What did an old relationship make you suspicious of?","Have I ever set it off?","What are you making me pay for that somebody else did?"],
+ ["Privacy","Would you post a photo of us?","If not, what's the reason?","Is there anyone you wouldn't want to know about me?"],
+ ["Privacy","Would you ever look through a partner's phone?","What would you be looking for?","Is there anything on yours tonight that you'd need to explain?"],
+ ["Us","What do your friends quietly worry about when it comes to me?","Do you think they have a point?","What doubt about us have you been keeping to yourself?"],
+ ["Us","What's one thing about me you're hoping will change?","What if it never does?","Could you be happy with me exactly as I am today?"],
+ ["Us","What would make you end things, no second chances?","Have you ever let someone cross that line anyway?","How would we end this kindly if it wasn't right?"]
+];
 const FRESH = [];
 const FIRST = {
  "date": [
@@ -5407,6 +5460,7 @@ const ALL = new Map();
 Object.entries(DATA).forEach(([a, list]) => list.forEach((qs, i) => ALL.set(a + ":" + i, { id: a + ":" + i, aud: a, qs, match: false })));
 Object.entries(FIRST).forEach(([a, list]) => list.forEach((qs, i) => ALL.set("first-" + a + ":" + i, { id: "first-" + a + ":" + i, aud: a, qs, match: false, first: true })));
 Object.entries(POOLS).forEach(([k, list]) => list.forEach((qs, i) => ALL.set("type-" + k + ":" + i, { id: "type-" + k + ":" + i, aud: "date", qs, match: true })));
+FINE.forEach(([topic, ...qs], i) => ALL.set("fine:" + i, { id: "fine:" + i, aud: "fine", qs, topic, match: false }));
 FRESH.forEach((qs, i) => ALL.set("new:" + i, { id: "new:" + i, aud: "date", qs, match: false, fresh: true }));
 KNOW.forEach((qs, i) => ALL.set("know:" + i, { id: "know:" + i, aud: "date", qs, match: false, know: true }));
 
@@ -5478,6 +5532,7 @@ function makeDeck(a, avoid) {
   return a === "date" ? shuffle(pick) : pick;
 }
 function deckThreads(a) {
+  if (a === "fine") return threadsFor(a); /* small enough to always deal the whole set */
   const valid = new Set(threadsFor(a).map((t) => t.id));
   let ids = (shown[a] || []).filter((id) => valid.has(id));
   if (ids.length < Math.min(DECK_SIZE, valid.size) * 0.8) { ids = makeDeck(a, new Set()); shown[a] = ids; saveShown(); }
@@ -5526,6 +5581,7 @@ function pairNote() {
   return out;
 }
 function threadsFor(a) {
+  if (a === "fine") return FINE.map((_, i) => ALL.get("fine:" + i));
   const gen = (FIRST[a] || []).map((_, i) => ALL.get("first-" + a + ":" + i)).concat(DATA[a].map((_, i) => ALL.get(a + ":" + i)));
   if (a !== "date") return gen;
   const m = FRESH.map((_, i) => ALL.get("new:" + i)).concat(KNOW.map((_, i) => ALL.get("know:" + i)));
@@ -5551,6 +5607,12 @@ function nextThread() {
     if (!decks[aud] || !decks[aud].length) decks[aud] = buildDeck();
     while (decks[aud].length) { const id = decks[aud].shift(); if (!isSeen(id) && ALL.get(id)) return ALL.get(id); }
   }
+  if (aud === "fine") {
+    threadsFor("fine").forEach((t) => { if (!cur || t.id !== cur.id) delete hist.seen[t.id]; });
+    saveHist(); toast("That's all the fine print. Starting from the top.");
+    decks.fine = buildDeck();
+    return ALL.get(decks.fine.shift());
+  }
   /* everything in this deck has been seen: keep going with repeats and suggest a new deck */
   toast("You've been through this deck. Tap New deck for fresh questions.");
   const pool = deckThreads(aud).filter((t) => !cur || t.id !== cur.id);
@@ -5564,7 +5626,7 @@ function buildStack(animate) {
   markSeen(cur, layer);
   stack.innerHTML = cur.qs.map((q, i) => `
     <article class="card" data-layer="${i}" aria-label="${LAYERS[i]} question">
-      <div class="card-top"><span class="tag">${LAYERS[i]}</span><span class="num">${cur.match ? "for " + pairName() : (i + 1) + " of 3"}</span></div>
+      <div class="card-top"><span class="tag">${LAYERS[i]}</span><span class="num">${cur.topic || (cur.match ? "for " + pairName() : (i + 1) + " of 3")}</span></div>
       <p class="q">${q}</p>
     </article>`).join("");
   layoutStack();
@@ -5682,7 +5744,7 @@ saveBtn.addEventListener("click", () => cur && toggleSave(cur.id, layer));
 const openThreads = new Set();
 function threadItem(t, note) {
   const seen = isSeen(t.id);
-  const tag = note || "";
+  const tag = note || t.topic || "";
   return `<li><details data-t="${t.id}" ${openThreads.has(t.id) ? "open" : ""}>
     <summary><span class="lq">${t.qs[0]}${tag ? `<span class="seen-tag label">${tag}</span>` : ""}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
     <div class="layers">
@@ -5720,7 +5782,7 @@ function renderBrowse(keepOpen) {
   const k = rows.filter((t) => t.know), m = rows.filter((t) => t.match), g = rows.filter((t) => !t.match && !t.know && !t.fresh);
   $("#count").textContent = "";
   const head = `<li class="hist-head"><p class="label">${term ? `${rows.length} threads match` : `${AUD_NAMES[aud]} · ${inDeck.length} threads · ${inDeck.length * 3} questions`}</p>
-      <button type="button" class="text-btn" data-new-deck>New deck</button></li>`;
+      ${aud === "fine" ? "" : `<button type="button" class="text-btn" data-new-deck>New deck</button>`}</li>`;
   if (!rows.length) { list.innerHTML = head + `<li class="empty">Nothing matches that search. Try another word.</li>`; return; }
   const sec = (title, items) => items.length ? `<li class="group-h">${title}</li>` + items.map((t) => threadItem(t)).join("") : "";
   const g2 = rows.filter((t) => t.fresh).concat(g);
@@ -5847,18 +5909,28 @@ function setView(v, fromHash) {
 document.querySelectorAll(".views button").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
 window.addEventListener("hashchange", () => setView(location.hash === "#browse" ? "browse" : "play", true));
 
-document.querySelectorAll(".who .seg button").forEach((b) => b.addEventListener("click", () => {
-  if (b.dataset.aud === aud) return;
+function switchAud(a) {
+  if (a === aud) return;
   spots[aud] = { cur, layer };
-  aud = b.dataset.aud;
-  document.querySelectorAll(".who .seg button").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
-  syncTypes();
+  aud = a;
+  /* the fine print lives inside Date, so Date stays lit */
+  document.querySelectorAll(".who .seg button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.aud === (a === "fine" ? "date" : a) ? "true" : "false"));
+  syncTypes(); syncFoot();
   busy = false;
   const back = spots[aud];
-  if (back) { cur = back.cur; layer = back.layer; } else { cur = nextThread(); layer = 0; }
+  if (back && back.cur) { cur = back.cur; layer = back.layer; } else { cur = nextThread(); layer = 0; }
   buildStack(false);
   if (view === "browse") renderBrowse(false);
-}));
+}
+function syncFoot() {
+  const fine = aud === "fine", onDate = fine || aud === "date";
+  $("#new-deck").hidden = $("#deck-dot").hidden = fine;
+  $("#open-fine").hidden = $("#fine-dot").hidden = !onDate;
+  $("#open-fine").textContent = fine ? "Back to Date" : "The fine print";
+  $("#how").textContent = fine ? "Tap to peel · swipe past anything you're not ready for" : "Tap to peel · swipe for a new question";
+}
+$("#open-fine").addEventListener("click", () => switchAud(aud === "fine" ? "date" : "fine"));
+document.querySelectorAll(".who .seg button").forEach((b) => b.addEventListener("click", () => switchAud(b.dataset.aud)));
 
 document.addEventListener("keydown", (e) => {
   if (view !== "play" || anySheetOpen() || e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input, select")) return;
@@ -5870,7 +5942,7 @@ document.addEventListener("keydown", (e) => {
   else if (k === "s" && cur) toggleSave(cur.id, layer);
 });
 
-syncTypes();
+syncTypes(); syncFoot();
 cur = nextThread();
 buildStack(false);
 updateHistoryCounts();
