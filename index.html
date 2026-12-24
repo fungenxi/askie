@@ -95,12 +95,14 @@ header { display: flex; justify-content: space-between; align-items: center; gap
 @keyframes breathe { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .together-btn.wait::before { animation: none; } }
 .say { margin: 0; font: 400 1.12rem/1.45 var(--f-q); color: var(--ink); text-wrap: pretty; }
-.link-row { display: flex; align-items: center; gap: 4px; margin: -6px 0; }
-.link-row span { font-weight: 600; font-size: 1rem; color: var(--accent); overflow-wrap: anywhere; }
-.link-row button { flex: none; width: 44px; height: 44px; border: 0; background: none; border-radius: 10px; display: grid; place-items: center; cursor: pointer; color: var(--ink-soft); transition: color .2s; }
-.link-row button:hover { color: var(--accent); }
+.link-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 54px; padding: 4px 4px 4px 14px; background: var(--bg-deep); border: 1px solid var(--ink-faint); border-radius: 12px; cursor: pointer; }
+.link-row span { min-width: 0; font-weight: 600; font-size: clamp(.8rem, 4.1vw, 1rem); line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; }
+.link-row button { flex: none; width: 44px; height: 44px; border: 0; background: none; border-radius: 10px; display: grid; place-items: center; cursor: pointer; color: var(--accent); transition: color .2s; }
+.link-row button:hover { color: var(--accent-hover); }
 .link-row svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.send-to { display: flex; justify-content: center; gap: 24px; margin-top: -8px; }
+#together { gap: 16px; }
+#send-link + .send-to + #leave-room { margin-top: -4px; }
+.send-to { display: flex; justify-content: center; gap: 24px; margin-top: -4px; }
 .send-to a { padding: 8px 0; font-weight: 600; font-size: .92rem; color: var(--accent); text-decoration: none; }
 .send-to a:hover { text-decoration: underline; }
 
@@ -394,7 +396,7 @@ li.is-seen .lq { color: var(--ink-soft); }
     </button>
   </div>
   <p class="say" id="together-say"></p>
-  <div class="link-row">
+  <div class="link-row" id="link-row">
     <span id="together-url"></span>
     <button type="button" id="copy-link" aria-label="Copy the link">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg>
@@ -406,7 +408,7 @@ li.is-seen .lq { color: var(--ink-soft); }
     <a id="to-telegram" target="_blank" rel="noopener">Telegram</a>
     <a id="to-email">Email</a>
   </div>
-  <button type="button" class="text-btn" id="leave-room" hidden>Stop playing together</button>
+  <button type="button" class="btn" id="leave-room" hidden>Stop playing together</button>
 </div>
 
 <div class="sheet" id="jokes" role="dialog" aria-modal="true" aria-labelledby="jokes-title" hidden>
@@ -6233,7 +6235,7 @@ $("#send-link").addEventListener("click", async () => {
   $("#send-to").hidden = false;
 });
 $("#together-url").addEventListener("copy", startRoom);
-$("#copy-link").addEventListener("click", copyLink);
+$("#link-row").addEventListener("click", () => { if (getSelection().isCollapsed) copyLink(); });
 $("#leave-room").addEventListener("click", () => { closeRoom(true); closeTogether(); toast("Back to just you"); });
 /* phones drop the connection when locked: catch up as soon as the page is back */
 document.addEventListener("visibilitychange", () => {
