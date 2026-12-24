@@ -134,7 +134,6 @@ header { display: flex; justify-content: space-between; align-items: center; gap
 .card.gone { visibility: hidden; }
 .card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .tag { font-size: .85rem; font-weight: 600; opacity: .7; }
-.num { font: italic 400 .95rem var(--f-q); opacity: .6; font-variant-numeric: tabular-nums; }
 .q { margin: 0; flex: 1; font: 400 clamp(1.5rem, 6.4vw, 1.9rem)/1.22 var(--f-q); letter-spacing: -.005em; text-wrap: pretty; }
 
 /* Controls */
@@ -4512,7 +4511,7 @@ const FINE = [
  ["Us","Do you feel you can say no to me?","When was the last time you wanted to but didn't?","What have you gone along with that you weren't really happy about?"],
  ["Us","What have you told other people about us that you haven't told me?","Why them and not me?","What would you want to hear from me before you could say yes to a future together?"]
 ];
-/* Old favourites: a few cards from the earliest decks, kept to revisit. Mixed into Date and labelled in the corner.
+/* Old favourites: a few cards from the earliest decks, kept to revisit. Mixed into Date.
    Each starts with its own number, so removing one never shifts the others. */
 const KEEPS = [
  [0,"Hawker date or café date next time?","Which stall would you make me try to prove a point?","Is there a spot in Singapore tied to a happy memory for you?"],
@@ -5500,8 +5499,8 @@ Object.entries(DATA).forEach(([a, list]) => list.forEach((qs, i) => qs && ALL.se
 Object.entries(FIRST).forEach(([a, list]) => list.forEach((qs, i) => qs && ALL.set("first-" + a + ":" + i, { id: "first-" + a + ":" + i, aud: a, qs, match: false, first: true })));
 Object.entries(POOLS).forEach(([k, list]) => list.forEach((qs, i) => ALL.set("type-" + k + ":" + i, { id: "type-" + k + ":" + i, aud: "date", qs, match: true })));
 FINE.forEach(([topic, ...qs], i) => ALL.set("fine:" + i, { id: "fine:" + i, aud: "fine", qs, topic, match: false }));
-KEEPS.forEach(([n, ...qs]) => ALL.set("keep:" + n, { id: "keep:" + n, aud: "date", qs, topic: "Old favourite", match: false }));
-FRESH.forEach(([kind, list]) => list.forEach((qs, i) => ALL.set(kind + ":" + i, { id: kind + ":" + i, aud: "date", qs, match: false, fresh: true, kind, topic: kind === "big" ? "Big talk" : "" })));
+KEEPS.forEach(([n, ...qs]) => ALL.set("keep:" + n, { id: "keep:" + n, aud: "date", qs, match: false }));
+FRESH.forEach(([kind, list]) => list.forEach((qs, i) => ALL.set(kind + ":" + i, { id: kind + ":" + i, aud: "date", qs, match: false, fresh: true, kind })));
 KNOW.forEach((qs, i) => ALL.set("know:" + i, { id: "know:" + i, aud: "date", qs, match: false, know: true }));
 
 const $ = (s) => document.querySelector(s);
@@ -5610,7 +5609,6 @@ const isSaved = (k) => saved.some((s) => s.key === k);
 let matchOn = true;
 try { const v = localStorage.getItem("askie-match"); if (v !== null) matchOn = v === "1"; } catch (e) {}
 const typesSet = () => !!(matchOn && types.you && types.them);
-const pairName = () => types.you + " × " + types.them;
 function poolKeys() {
   if (!typesSet()) return [];
   const ks = ["ANY"];
@@ -5672,7 +5670,7 @@ function buildStack(animate) {
   markSeen(cur, layer);
   stack.innerHTML = cur.qs.map((q, i) => `
     <article class="card" data-layer="${i}" aria-label="${LAYERS[i]} question">
-      <div class="card-top"><span class="tag">${LAYERS[i]}</span><span class="num">${cur.topic || (cur.match && typesSet() ? "for " + pairName() : (i + 1) + " of 3")}</span></div>
+      <div class="card-top"><span class="tag">${LAYERS[i]}</span></div>
       <p class="q">${q}</p>
     </article>`).join("");
   layoutStack();
@@ -5794,7 +5792,7 @@ saveBtn.addEventListener("click", () => cur && toggleSave(cur.id, layer));
 const openThreads = new Set();
 function threadItem(t, note) {
   const seen = isSeen(t.id);
-  const tag = note || t.topic || "";
+  const tag = note || (t.aud === "fine" ? t.topic : "") || "";
   return `<li><details data-t="${t.id}" ${openThreads.has(t.id) ? "open" : ""}>
     <summary><span class="lq">${t.qs[0]}${tag ? `<span class="seen-tag label">${tag}</span>` : ""}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
     <div class="layers">
@@ -5952,13 +5950,22 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && anySheet
    Only card ids travel, never question text, so nothing received is ever put on the page as HTML. */
 const RELAYS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
 const ROOM_LIFE = 6 * 60 * 60; /* seconds a room is remembered after its last move */
-const CODE = /^[A-Za-z0-9_-]{22}$/;
+/* six characters, no vowels or lookalikes; the long form is from the first links sent out */
+const LETTERS = "bcdfghjkmnpqrstvwxyz23456789";
+const CODE = new RegExp("^(?:[" + LETTERS + "]{6}|[A-Za-z0-9_-]{22})$");
+const roomCode = () => { let s = ""; while (s.length < 6) { const b = crypto.getRandomValues(new Uint8Array(1))[0]; if (b < 252) s += LETTERS[b % 28]; } return s; };
 let room = null, relayLib = null;
 const b64 = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 const randomCode = () => b64(crypto.getRandomValues(new Uint8Array(16)));
-const digest = async (s) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
-const inviteUrl = () => location.origin + location.pathname + "#with=" + room.code;
+/* the code is short, so stretching it slowly is what makes guessing it impractical: half names the channel, half is the key */
+async function stretch(code) {
+  const enc = new TextEncoder();
+  const base = await crypto.subtle.importKey("raw", enc.encode(code), "PBKDF2", false, ["deriveBits"]);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode("askie room"), iterations: 300000 }, base, 512));
+  return [bits.slice(0, 32), bits.slice(32)];
+}
+const inviteUrl = () => location.origin + location.pathname + "#" + room.code;
 const still = () => reduced() || document.hidden || view !== "play";
 
 async function seal(r, msg) {
@@ -6037,7 +6044,7 @@ async function openRoom(code, host) {
   rememberRoom(); syncTogether();
   if (host) share();
   try {
-    const [name, secret] = await Promise.all([digest("askie channel " + code), digest("askie key " + code), loadRelayLib()]);
+    const [[name, secret]] = await Promise.all([stretch(code), loadRelayLib()]);
     if (room !== r) return;
     r.channel = "askie/" + b64(name).slice(0, 32);
     r.key = await crypto.subtle.importKey("raw", secret, "AES-GCM", false, ["encrypt", "decrypt"]);
@@ -6088,7 +6095,7 @@ function syncTogether() {
   if (togetherBtn.textContent !== text) togetherBtn.textContent = text;
   togetherBtn.classList.toggle("here", !!here); togetherBtn.classList.toggle("wait", !!room && !here);
   $("#together-link").hidden = $("#leave-room").hidden = !room;
-  if (room) $("#together-url").value = inviteUrl();
+  if (room) $("#together-url").value = inviteUrl().replace("https://", "");
   $("#together-say").textContent = here ? "You're both on the same card. Either of you can peel, swipe or switch."
     : "Send them a link. You'll both see the same card, each on your own phone, and either of you can peel or swipe.";
 }
@@ -6101,7 +6108,7 @@ async function copyLink() {
 togetherBtn.addEventListener("click", openTogether);
 $("#close-together").addEventListener("click", closeTogether);
 $("#send-link").addEventListener("click", async () => {
-  if (!room) openRoom(randomCode(), true);
+  if (!room) openRoom(roomCode(), true);
   if (!navigator.share) { copyLink(); return; }
   try { await navigator.share({ title: "Askie", text: "Pick a card with me?", url: inviteUrl() }); }
   catch (e) { if (e.name !== "AbortError" && room) copyLink(); }
@@ -6117,11 +6124,11 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("pagehide", () => { if (room && room.bye) send(room, "here", room.bye); });
 /* an invite in the address wins; otherwise pick up a recent room after a refresh */
 function joinFromAddress() {
-  const m = location.hash.match(/^#with=(.+)$/);
-  if (!m) return false;
+  const code = location.hash.replace(/^#(with=)?/, "");
+  if (!code || code === "play" || code === "browse") return false;
   try { history.replaceState(null, "", "#play"); } catch (e) {}
-  if (!CODE.test(m[1])) { toast("That link looks incomplete. Ask them to send it again."); return true; }
-  if (!room || room.code !== m[1]) openRoom(m[1], false);
+  if (!CODE.test(code)) { toast("That link looks incomplete. Ask them to send it again."); return true; }
+  if (!room || room.code !== code) openRoom(code, false);
   return true;
 }
 function resumeRoom() {
