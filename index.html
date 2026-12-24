@@ -4092,7 +4092,12 @@ const CUTE = [
  null,
  null,
  null,
- ["What have I got right about you so far?","And what have I got completely wrong?","What would you like me to understand better?"]
+ ["What have I got right about you so far?","And what have I got completely wrong?","What would you like me to understand better?"],
+ ["What did you think we'd have in common, but we don't?","Does it matter to you?","Which thing that we do share means the most to you?"],
+ ["What have you been meaning to suggest we do together?","What's been stopping you?","What kind of plans make you feel excited about us?"],
+ ["When did you first feel you could tell me things?","What was the first thing you told me?","What are you still working up to telling me?"],
+ ["What was the first thing your family heard about me?","What did you leave out?","What are you waiting for the right moment to tell them?"],
+ ["What should I ask your best friend about you?","What would they tell me first?","Which story do you hope they keep to themselves?"]
 ];
 const DEEPER = [
  ["What were you like before life taught you to be careful?","What was the lesson?","Which part of that person would you like back?"],
@@ -4219,7 +4224,17 @@ const EASY = [
  ["Are you early starts or slow mornings on holiday?","What do you always pack too much of?","Which trip made you feel most like yourself?"],
  ["What do you do when you're meeting someone's friends for the first time?","Do you warm up quickly?","What helps you feel included?"],
  ["When were you happiest this year?","Who was with you?","What would you like more of next year?"],
- ["What's one thing you'd like to get better at next year?","What's your first step?","How could I cheer you on without nagging?"]
+ ["What's one thing you'd like to get better at next year?","What's your first step?","How could I cheer you on without nagging?"],
+ ["Which teacher or boss do you still think about?","What did they get right?","What do you think they saw in you?"],
+ ["What did you spend your pocket money on as a kid?","Were you allowed to?","What did your family teach you about money without saying it?"],
+ ["Who do you call first when you've got good news?","What do they usually say?","How do you like people to react when you're excited?"],
+ ["Which relative did you love visiting when you were small?","What did you do there?","What did you learn from them without realising it?"],
+ ["Which holiday does your family still talk about?","What went wrong on it?","What are you all like when you're stuck together?"],
+ ["What would your younger self be surprised to see you doing now?","Would they be pleased?","What would you still like to do for them?"],
+ ["Which friendship do you wish you'd looked after better?","What happened?","What do you do differently with friends now?"],
+ ["What do your parents still treat you like a child about?","Do you secretly like it?","When did you first feel like a proper grown-up?"],
+ ["What do you and your parents disagree on these days?","How do you usually leave it?","What do you wish they understood about you?"],
+ ["What would you like to learn from your parents or grandparents while you can?","Have you asked them yet?","What do you hope gets passed on?"]
 ];
 /* slightly uncomfortable, still light: worth knowing before a relationship. Always in a new deck. */
 const HONEST = [
@@ -4258,9 +4273,26 @@ const HONEST = [
  ["How much advice do you want when you haven't asked for any?","Who gives you the most?","How can I help without taking over?"],
  ["Which rule from your family home would you keep in your own?","And which one would you throw out?","How would we choose if our rules didn't match?"],
  null,
- null
+ null,
+ ["If we both had a terrible day, who gets to talk first?","How would we decide?","How do we make sure the quieter one gets heard?"],
+ ["How would you feel if I went on a trip without you?","What if it was with friends you hadn't met?","What helps you feel relaxed when we're apart?"],
+ ["If your parents gave me advice I didn't ask for, what should I do?","Would you step in?","How do you tell people you love to back off a little?"],
+ ["If I asked you to work less, what would you say?","What if I really meant it?","How do you know when work is getting too much of you?"],
+ ["What should a couple always make time for, however busy they are?","And what's better done apart?","How would you tell me if you felt we weren't making time?"],
+ ["What small thing would you happily change for someone?","And what small thing wouldn't you?","How do you tell the difference between growing and giving in?"],
+ ["If we disagreed in front of your family, whose side would you take?","Out loud, or quietly later?","What does being on the same team mean to you?"],
+ ["Should couples check with each other before making plans?","Which plans need a check, and which don't?","What makes you feel considered?"],
+ ["What would you want to know about my family before you meet them?","What are you most nervous about?","How could I make it easier for you on the day?"],
+ ["Would you tell me if you didn't like a present I gave you?","Have you ever pretended to love one?","How honest should two people be about the small things?"],
+ ["Why do you think people get married?","Which of those reasons make sense to you?","What would yours be?"],
+ ["What do you do when you and the person you're travelling with have different budgets?","Has it ever got awkward?","How would you want us to plan a trip we could both enjoy?"],
+ ["How would you feel if I became good friends with your friends?","Would you mind if we met up without you?","Which parts of your life do you like to keep to yourself?"],
+ ["What have you learned from watching your friends' relationships?","What would you never copy?","What do you quietly admire about one of them?"],
+ ["What do you need from a partner that you don't need from your friends?","When did you work that out?","What would you still want to go to your friends for?"]
 ];
 const FRESH = [["honest", HONEST], ["easy", EASY], ["cute", CUTE], ["deeper", DEEPER], ["big", BIGTALK]];
+/* cards from these positions on are the newest: like HONEST, always in a new deck */
+const NEW_FROM = {"easy":45,"cute":46};
 /* fine print topics that count as light; the rest are heavy, like Deeper and Big talk */
 const LIGHTER = ["Getting together", "About you", "Sweet spots"];
 const FIRST = {
@@ -5043,7 +5075,7 @@ Object.entries(FIRST).forEach(([a, list]) => list.forEach((qs, i) => qs && ALL.s
 Object.entries(POOLS).forEach(([k, list]) => list.forEach((qs, i) => qs && ALL.set("type-" + k + ":" + i, { id: "type-" + k + ":" + i, aud: "date", qs, match: true })));
 FINE.forEach((row, i) => { if (!row) return; const [topic, ...qs] = row; ALL.set("fine:" + i, { id: "fine:" + i, aud: "date", qs, match: false, kind: topic === "Getting together" ? "honest" : LIGHTER.includes(topic) ? "cute" : "heavy" }); });
 KEEPS.forEach(([n, ...qs]) => ALL.set("keep:" + n, { id: "keep:" + n, aud: "date", qs, match: false }));
-FRESH.forEach(([kind, list]) => list.forEach((qs, i) => qs && ALL.set(kind + ":" + i, { id: kind + ":" + i, aud: "date", qs, match: false, fresh: kind === "honest", kind: kind === "deeper" || kind === "big" ? "heavy" : kind })));
+FRESH.forEach(([kind, list]) => list.forEach((qs, i) => qs && ALL.set(kind + ":" + i, { id: kind + ":" + i, aud: "date", qs, match: false, fresh: kind === "honest" || i >= NEW_FROM[kind], kind: kind === "deeper" || kind === "big" ? "heavy" : kind })));
 KNOW.forEach((qs, i) => ALL.set("know:" + i, { id: "know:" + i, aud: "date", qs, match: false, know: true }));
 
 const $ = (s) => document.querySelector(s);
@@ -5079,7 +5111,7 @@ let shown = {};
 try { const d = JSON.parse(localStorage.getItem("askie-decks2") || "null"); if (d && typeof d === "object") shown = d; } catch (e) {}
 /* When the Date questions are rewritten, bump DATE_SET: old Date progress is cleared so the new
    cards aren't mistaken for seen ones. Friends, Colleagues and saved questions are untouched. */
-const DATE_SET = "couples-5";
+const DATE_SET = "couples-6";
 try {
   const was = localStorage.getItem("askie-date-set");
   if (was && was.startsWith("couples-")) {
