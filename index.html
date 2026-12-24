@@ -1292,7 +1292,7 @@ const DATA = {
    "Where do you think you're already good at it, and where are you still practising?"
   ],
   [
-   "Do you believe in soulmates?",
+   "Is there really one right person out there for everyone?",
    "What's your evidence, either way?",
    "What do you think is luck between two people, and what is work?"
   ],
@@ -4525,6 +4525,37 @@ const FINE = [
  ["Us","What's one thing about me you're hoping will change?","What if it never does?","Could you be happy with me exactly as I am today?"],
  ["Us","What would make you end things, no second chances?","Have you ever let someone cross that line anyway?","How would we end this kindly if it wasn't right?"]
 ];
+/* Old favourites: a few cards from the earliest decks, kept to revisit. Mixed into Date and labelled in the corner. */
+const KEEPS = [
+ ["Hawker date or café date next time?","Which stall would you make me try to prove a point?","Is there a spot in Singapore tied to a happy memory for you?"],
+ ["If I turned up with a snack for you, what should it be?","Is that your comfort snack or your treat snack?","What kind of small gesture makes you feel thought of?"],
+ ["Do you like getting a 'reached home?' text?","Do you send one too?","What's a small habit that tells you someone's considerate?"],
+ ["Do you like walking someone to their MRT station after a date?","What do you usually talk about on the walk?","What's a small thing at the end of a date that leaves you smiling on the way home?"],
+ ["Could you teach me a phrase in your mother tongue or dialect?","Which one would you pick first?","How does it feel when someone takes an interest in where you come from?"],
+ ["I should know this by now: kopi, teh, or neither?","How do you take it?","What little things would you love someone to just know about you without asking?"],
+ ["Open your camera roll and go 37 photos back: brave enough to show me?","What was happening when you took it?","If you scrolled through this year's photos, what would they say you've been making time for?"],
+ ["Did someone cut fruit for you growing up and leave it by your desk?","Does anyone still do that for you now?","How do small, unspoken acts of care land with you compared to big gestures?"],
+ ["Could you draw me a quick map of where you grew up on a napkin?","Which spot would you circle as the most important?","Who were the people who made that place feel like yours?"],
+ ["Got a photo from around this time last year you could show me?","Did you have any idea back then what the year ahead would bring?","What have you figured out this year that you're glad about?"],
+ ["Want to order for each other next round?","What would you pick for me, and what gave you the idea?","How do you like someone to get to know your tastes: by asking, or by paying attention?"],
+ ["At IKEA, are you there for the furniture or the meatballs?","Which showroom would you move straight into?","What one thing would make a home feel finished for you?"],
+ ["Top deck, front seat of a double-decker bus: do you still go for it?","What did you pretend you were doing up there as a kid?","What do you hope you never stop getting excited about?"],
+ ["Want to guess what I was like at fifteen?","Shall I tell you how close you got?","What part of your fifteen-year-old self are you glad is still around?"],
+ ["If I texted 'free now?' on a random Tuesday, would you come out?","What's the latest you'd still say yes?","What do little last-minute meetups add, compared to planned dates?"],
+ ["Jewel's rain vortex late at night or Marina Barrage at sunset?","Which one have you been to?","What makes a simple outing feel romantic to you?"],
+ ["Did you ever go to Changi Airport just to hang out, study or watch the planes?","What's your ritual at Changi before a flight?","Who would you most love to see waiting for you at arrivals?"],
+ ["Which famous Singapore spot have you somehow never been to?","How have you managed to avoid it all this time?","What's something close to home that you've been taking for granted?"],
+ ["What's a food you could eat every week and never get bored of?","Is there a dish that reminds you of home or someone special?","What does 'home' feel like to you?"],
+ ["What's your phone wallpaper right now?","Why that one?","What does it remind you of?"],
+ ["Do you know the story of how your parents or grandparents met?","Who tells it best?","What do you find sweet about the love stories you grew up hearing?"],
+ ["Years from now, how do you picture a Saturday morning at home?","Who's there with you?","What kind of home life do you want to build?"],
+ ["If a friend called you at 2am, would you pick up?","Who would you call at 2am?","What does it mean to you to be someone's 2am person?"],
+ ["Do you stop to look at sunsets?","Where did you last catch a good one?","What makes you look up during an ordinary day?"],
+ ["When did you last write something by hand for someone?","Do you keep the cards and letters people give you?","Is there a message from someone you've kept because it meant so much?"],
+ ["If you got a text from yourself a year from now, what would you hope it says?","What would need to happen for that to come true?","What are you hoping future you will thank you for?"],
+ ["Does your family say 'I love you' out loud?","How does your family show love instead, or as well?","How do you want love to be expressed in your own home one day?"],
+ ["What's usually on your mind before you fall asleep?","What's something you're hoping works out?","What are you most hopeful about for the future?"]
+];
 const FRESH = [];
 const FIRST = {
  "date": [
@@ -5461,6 +5492,7 @@ Object.entries(DATA).forEach(([a, list]) => list.forEach((qs, i) => ALL.set(a + 
 Object.entries(FIRST).forEach(([a, list]) => list.forEach((qs, i) => ALL.set("first-" + a + ":" + i, { id: "first-" + a + ":" + i, aud: a, qs, match: false, first: true })));
 Object.entries(POOLS).forEach(([k, list]) => list.forEach((qs, i) => ALL.set("type-" + k + ":" + i, { id: "type-" + k + ":" + i, aud: "date", qs, match: true })));
 FINE.forEach(([topic, ...qs], i) => ALL.set("fine:" + i, { id: "fine:" + i, aud: "fine", qs, topic, match: false }));
+KEEPS.forEach((qs, i) => ALL.set("keep:" + i, { id: "keep:" + i, aud: "date", qs, topic: "Old favourite", match: false }));
 FRESH.forEach((qs, i) => ALL.set("new:" + i, { id: "new:" + i, aud: "date", qs, match: false, fresh: true }));
 KNOW.forEach((qs, i) => ALL.set("know:" + i, { id: "know:" + i, aud: "date", qs, match: false, know: true }));
 
@@ -5497,9 +5529,15 @@ let shown = {};
 try { const d = JSON.parse(localStorage.getItem("askie-decks2") || "null"); if (d && typeof d === "object") shown = d; } catch (e) {}
 /* When the Date questions are rewritten, bump DATE_SET: old Date progress is cleared so the new
    cards aren't mistaken for seen ones. Friends, Colleagues and saved questions are untouched. */
-const DATE_SET = "couples-1";
+const DATE_SET = "couples-2";
 try {
-  if (localStorage.getItem("askie-date-set") !== DATE_SET) {
+  const was = localStorage.getItem("askie-date-set");
+  if (was === "couples-1") {
+    /* same cards plus the old favourites: re-deal the deck, keep what has been seen */
+    delete shown.date;
+    localStorage.setItem("askie-decks2", JSON.stringify(shown));
+    localStorage.setItem("askie-date-set", DATE_SET);
+  } else if (was !== DATE_SET) {
     const isDate = (id) => /^(date|first-date|type-)/.test(id);
     Object.keys(hist.seen).forEach((id) => { if (isDate(id)) delete hist.seen[id]; });
     hist.session.items = hist.session.items.filter((x) => !isDate(x.id));
@@ -5584,7 +5622,7 @@ function threadsFor(a) {
   if (a === "fine") return FINE.map((_, i) => ALL.get("fine:" + i));
   const gen = (FIRST[a] || []).map((_, i) => ALL.get("first-" + a + ":" + i)).concat(DATA[a].map((_, i) => ALL.get(a + ":" + i)));
   if (a !== "date") return gen;
-  const m = FRESH.map((_, i) => ALL.get("new:" + i)).concat(KNOW.map((_, i) => ALL.get("know:" + i)));
+  const m = FRESH.map((_, i) => ALL.get("new:" + i)).concat(KNOW.map((_, i) => ALL.get("know:" + i)), KEEPS.map((_, i) => ALL.get("keep:" + i)));
   poolKeys().forEach((k) => (POOLS[k] || []).forEach((_, i) => m.push(ALL.get("type-" + k + ":" + i))));
   return m.concat(gen);
 }
