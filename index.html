@@ -237,7 +237,23 @@ header { align-items: center; }
 .bubble.mine { align-self: flex-end; border-radius: 16px 16px 5px 16px; background: var(--accent); color: var(--accent-ink); }
 .bubble.unsent { opacity: .6; }
 .chat-q { align-self: center; max-width: 88%; padding: 10px 0 4px; text-align: center; font: italic 400 .95rem/1.35 var(--f-q); color: var(--ink-soft); text-wrap: balance; }
-.chat-who, .chat-state { font-size: .75rem; color: var(--ink-soft); }
+.chat-main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.chat-people { margin: -8px 0 0; font-size: .88rem; line-height: 1.4; color: var(--ink-soft); overflow-wrap: anywhere; }
+.chat-people button { background: none; border: 0; padding: 4px 0 4px 6px; font-weight: 600; font-size: .88rem; color: var(--accent); cursor: pointer; }
+.chat-people button:hover { text-decoration: underline; }
+.name-form { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; }
+.name-form label { font: 400 1.35rem/1.3 var(--f-q); color: var(--ink); }
+.name-form input { height: 54px; padding: 0 16px; border: 1px solid var(--ink-faint); border-radius: 14px; background: var(--bg-deep); color: var(--ink); font: 600 1.05rem var(--f-ui); }
+.name-form p { margin: 0 0 4px; font-size: .88rem; color: var(--ink-soft); }
+.chat-who { display: flex; align-items: center; gap: 8px; padding-top: 8px; font-size: .88rem; font-weight: 700; color: var(--who); }
+.chat-who .face { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--who); color: var(--bg-deep); font-size: .75rem; }
+.chat-who .at { font-weight: 500; font-size: .75rem; color: var(--ink-soft); }
+.c0 { --who: #F0A79B; } .c1 { --who: #9ED2C6; } .c2 { --who: #EBC06D; } .c3 { --who: #C3B1EE; } .c4 { --who: #A3CBF0; } .c5 { --who: #CBD68A; }
+.chat-note { align-self: center; padding: 6px 0; font-size: .8rem; color: var(--ink-soft); }
+.chat-typing { flex: none; margin: 0; min-height: 1.2em; font-size: .8rem; line-height: 1.2; color: var(--ink-soft); }
+.chat-invite { flex: none; display: flex; flex-direction: column; gap: 10px; text-align: center; }
+.chat-invite p { margin: 0; font-size: .92rem; color: var(--ink-soft); }
+.chat-state { font-size: .75rem; color: var(--ink-soft); }
 .chat-state { align-self: flex-end; }
 .chat-empty { margin-bottom: auto !important; padding: 0 12px; text-align: center; font-size: .92rem; line-height: 1.5; color: var(--ink-soft); text-wrap: balance; }
 .chat-form { flex: none; display: flex; align-items: flex-end; gap: 8px; padding-bottom: env(safe-area-inset-bottom, 0px); }
@@ -370,7 +386,7 @@ li.is-seen .lq { color: var(--ink-soft); }
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.3-8.9-8.6C1.7 8.2 3.6 5 6.9 5c2 0 3.3 1.1 5.1 2.9C13.8 6.1 15.1 5 17.1 5c3.3 0 5.2 3.2 3.8 6.4C19 15.7 12 20 12 20z"/></svg><span class="lbl">Save</span>
       </button>
     </div>
-    <button type="button" class="btn chat-btn" id="open-chat" aria-haspopup="dialog" hidden>
+    <button type="button" class="btn chat-btn" id="open-chat" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.6A7.5 7.5 0 1 1 20 11.5z"/></svg>
       <span>Chat</span><span class="chat-n" id="chat-n" hidden></span>
     </button>
@@ -423,17 +439,31 @@ li.is-seen .lq { color: var(--ink-soft); }
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
     </button>
   </div>
+  <p class="chat-people" id="chat-people" hidden><span id="chat-names"></span> <button type="button" id="chat-rename">Change name</button></p>
+  <form class="name-form" id="name-form" hidden>
+    <label for="chat-name">What's your name?</label>
+    <input type="text" id="chat-name" maxlength="20" autocomplete="nickname" autocapitalize="words" enterkeyhint="go" spellcheck="false">
+    <p>Everyone in the chat will see it next to your messages.</p>
+    <button type="submit" class="btn btn-main" id="name-go">Start chatting</button>
+  </form>
+  <div class="chat-main" id="chat-main">
   <div class="chat-card">
     <p id="chat-card-text"></p>
     <button type="button" class="foot-link" id="chat-peel">Peel deeper</button>
   </div>
   <div class="chat-log" id="chat-log" role="log" aria-live="polite" tabindex="0" aria-label="Messages"></div>
+  <div class="chat-invite" id="chat-invite" hidden>
+    <p>You're the only one here so far.</p>
+    <button type="button" class="btn btn-main" id="send-invite">Invite people</button>
+  </div>
+  <p class="chat-typing" id="chat-typing"></p>
   <form class="chat-form" id="chat-form">
     <textarea id="chat-text" rows="1" maxlength="1000" enterkeyhint="send" autocomplete="off" aria-label="Message"></textarea>
     <button type="submit" id="chat-send" aria-label="Send">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
     </button>
   </form>
+  </div>
 </div>
 
 <div class="sheet" id="together" role="dialog" aria-modal="true" aria-labelledby="together-title" hidden>
@@ -5656,6 +5686,13 @@ function follow() {
   else if (to.layer === layer - 1) back(true);
   else if (to.layer !== layer) { layer = to.layer; layoutStack(); markSeen(cur, layer); }
 }
+/* reply to a hello: at most once a second per phone, and never from a phone in the background, since the newcomer
+   can't place it yet and would only say hello again */
+function answer(r, id) {
+  const now = Date.now(), last = r.answered.get(id) || 0; if (last > now) return;
+  const at = Math.max(now, last + 1000); r.answered.set(id, at + 1);
+  setTimeout(() => { if (room !== r || document.hidden) return; sendHere(r); sendCard(r); introduce(r, id); }, at - now);
+}
 function receiveHere(r, m) {
   if (!m || typeof m.from !== "string") return;
   if (m.from === r.me) {
@@ -5667,16 +5704,16 @@ function receiveHere(r, m) {
   meet(r, m.from, m.pub);
   const joined = !r.others.has(m.from), first = !r.others.size;
   r.others.set(m.from, Date.now());
-  if (m.hello) { sendHere(r); sendCard(r); }
+  if (m.hello) answer(r, m.from);
   flushChat(r);
-  if (first && !r.met) { r.met = true; toast("Connected. You're on the same card."); if (!$("#together").hidden) closeTogether(); }
+  if (first && !r.met) { r.met = true; toast("Connected. You're on the same card."); if (!$("#together").hidden) closeTogether(); if (backToChat) openChat(); }
   else if (joined && m.hello && r.others.size > 1) toast(`Someone joined. ${r.others.size + 1} of you are here.`);
   syncTogether();
 }
 const makeBye = async (r) => { r.bye = await seal(r, { from: r.me, bye: true }); };
 async function openRoom(code, host) {
   closeRoom(false);
-  const r = room = { code, tab: randomCode(), me: "", relays: [], others: new Map(), peers: new Map(), tried: new Map(), log: [], unread: 0, clones: 0, card: null, want: null, met: false };
+  const r = room = { code, tab: randomCode(), me: "", relays: [], others: new Map(), peers: new Map(), names: new Map(), typing: new Map(), typedAt: 0, answered: new Map(), greeted: 0, tried: new Map(), log: [], unread: 0, clones: 0, card: null, want: null, met: false };
   rememberRoom(); syncTogether(); syncAddress();
   if (host) share();
   try {
@@ -5797,6 +5834,9 @@ function resumeRoom() {
    earlier or passing messages; to be sent any they'd have to join, and then everyone sees the head count go up.
    A phone's name is a fingerprint of its key, so nobody can swap in another key under the same name.
    Messages live in this tab only and go when the game is stopped. They are shown as plain text, never as HTML. */
+/* the name typed on this phone. Names travel only over the private pair keys, like messages, never with the game code alone */
+let chatName = "", naming = false, backToChat = false;
+const cleanName = (n) => typeof n === "string" ? n.replace(/[\p{C}\s]+/gu, " ").trim().slice(0, 20).trim() : "";
 const ECDH = { name: "ECDH", namedCurve: "P-256" };
 const bytesOf = (s) => new TextEncoder().encode(s);
 const nameOf = async (pub) => b64(new Uint8Array(await crypto.subtle.digest("SHA-256", unb64(pub)))).slice(0, 22);
@@ -5813,13 +5853,14 @@ async function loadIdentity(r) {
     if (s && s.code === r.code) {
       r.priv = await crypto.subtle.importKey("jwk", s.jwk, ECDH, false, ["deriveBits"]);
       r.jwk = s.jwk; r.pub = s.pub; r.me = await nameOf(s.pub); r.log = Array.isArray(s.log) ? s.log : [];
+      chatName = chatName || cleanName(s.name); if (Array.isArray(s.names)) r.names = new Map(s.names);
       return;
     }
   } catch (e) {}
   await newIdentity(r);
 }
 function saveChat(r) {
-  try { sessionStorage.setItem("askie-me", JSON.stringify({ code: r.code, jwk: r.jwk, pub: r.pub, log: r.log.slice(-200) })); } catch (e) {}
+  try { sessionStorage.setItem("askie-me", JSON.stringify({ code: r.code, jwk: r.jwk, pub: r.pub, name: chatName, names: [...r.names], log: r.log.slice(-200) })); } catch (e) {}
 }
 async function pairKey(r, id, pub) {
   if (await nameOf(pub) !== id) throw new Error("name");
@@ -5833,7 +5874,29 @@ function meet(r, id, pub) {
   if (r.peers.has(id) || typeof pub !== "string" || r.peers.size >= 12) return;
   const p = { key: pairKey(r, id, pub) };
   r.peers.set(id, p);
-  p.key.then(() => { if (room === r) { flushChat(r); syncChat(); } }, () => { if (r.peers.get(id) === p) r.peers.delete(id); });
+  p.key.then(() => { if (room === r) { introduce(r, id); flushChat(r); syncChat(); } }, () => { if (r.peers.get(id) === p) r.peers.delete(id); });
+}
+const tellName = (r, id) => { if (chatName) sendTo(r, id, { name: chatName }); };
+/* give our name, if we have one yet, and ask for theirs */
+const introduce = (r, id) => { if (r.peers.has(id) && !document.hidden) sendTo(r, id, { name: chatName, intro: true }); };
+function learnName(r, id, raw) {
+  const name = cleanName(raw), old = r.names.get(id);
+  if (!name || (old && old.name === name)) return;
+  /* someone who reopened the link in another browser keeps their colour */
+  const before = [...r.names].find(([x, v]) => x !== id && v.name === name && !r.others.has(x));
+  r.names.set(id, { name, c: old ? old.c : before ? before[1].c : new Set([...r.names.values()].map((v) => v.c)).size % 6 });
+  if (!old) {
+    r.log.push({ id: randomCode(), joined: id });
+    if (chatSheet.hidden) toast(`${name} is in the chat. Tap Chat to say hi.`);
+  }
+  saveChat(r); renderChat(); syncChat();
+}
+/* two people with the same name are told apart by a number */
+function labelOf(r, id) {
+  const v = r.names.get(id); if (!v) return "Someone";
+  const same = [...r.names].filter(([x, o]) => o.name.toLowerCase() === v.name.toLowerCase() && (x === id || r.others.has(x))).map(([x]) => x);
+  const n = same.indexOf(id) + (chatName.toLowerCase() === v.name.toLowerCase() ? 1 : 0);
+  return n ? `${v.name} (${n + 1})` : v.name;
 }
 async function sendTo(r, id, inner) {
   const p = r.peers.get(id); if (!p) return;
@@ -5845,27 +5908,32 @@ async function sendTo(r, id, inner) {
 }
 /* send what hasn't arrived yet to whoever is here; called again each time someone checks in */
 function flushChat(r) {
+  if (document.hidden) return;
   const now = Date.now();
   r.log.forEach((m) => {
     if (!m.mine) return;
     r.others.forEach((_, id) => {
       if (!r.peers.has(id) || m.got.includes(id) || (m.got.length && !m.to.includes(id))) return;
       const key = m.id + id; if (now - (r.tried.get(key) || 0) < 3000) return;
-      r.tried.set(key, now); sendTo(r, id, { id: m.id, text: m.text, q: m.q });
+      r.tried.set(key, now); sendTo(r, id, { id: m.id, text: m.text, q: m.q, at: m.at, name: chatName });
     });
   });
 }
 function say(text) {
   const r = room; text = text.trim().slice(0, 1000);
-  if (!r || !text || !r.peers.size) return false;
-  r.log.push({ id: randomCode(), mine: true, text, q: cur ? [cur.id, layer] : null, to: [...r.others.keys()].filter((id) => r.peers.has(id)), got: [] });
-  saveChat(r); renderChat(); flushChat(r);
+  if (!r || !text || !r.peers.size || !chatName) return false;
+  r.typedAt = 0;
+  r.log.push({ id: randomCode(), mine: true, text, at: Date.now(), q: cur ? [cur.id, layer] : null, to: [...r.others.keys()].filter((id) => r.peers.has(id)), got: [] });
+  saveChat(r); renderChat(); chatLog.scrollTop = chatLog.scrollHeight; flushChat(r);
   return true;
 }
 async function receiveChat(r, m) {
   if (!m || m.to !== r.me || typeof m.box !== "string") return;
   const p = r.peers.get(m.from);
-  if (!p) { sendHere(r, true); return; } /* not introduced yet: say hello, and they'll send it again */
+  if (!p) { /* not introduced yet: say hello, and they'll send it again */
+    if (Date.now() - r.greeted > 3000) { r.greeted = Date.now(); sendHere(r, true); }
+    return;
+  }
   let inner; try { inner = await unsealWith(await p.key, m.box); } catch (e) { return; }
   if (room !== r || !inner || inner.from !== m.from) return;
   if (inner.ack) {
@@ -5873,43 +5941,70 @@ async function receiveChat(r, m) {
     if (mine && !mine.got.includes(m.from)) { mine.got.push(m.from); saveChat(r); renderChat(); }
     return;
   }
+  if (inner.name) learnName(r, m.from, inner.name);
+  if (inner.intro) { tellName(r, m.from); return; }
+  if (inner.typing) { r.typing.set(m.from, Date.now() + 4000); syncTyping(); return; }
   if (typeof inner.id !== "string" || typeof inner.text !== "string") return;
+  r.typing.delete(m.from); syncTyping();
   sendTo(r, m.from, { ack: inner.id });
   if (r.log.some((x) => x.id === inner.id)) return;
   const q = Array.isArray(inner.q) && ALL.has(inner.q[0]) && [0, 1, 2].includes(inner.q[1]) ? inner.q.slice(0, 2) : null;
   const text = inner.text.slice(0, 1000);
-  r.log.push({ id: inner.id, from: m.from, text, q });
+  r.log.push({ id: inner.id, from: m.from, text, q, at: Number.isFinite(inner.at) ? inner.at : Date.now() });
   saveChat(r);
-  if (chatSheet.hidden) { r.unread++; toast(text.length > 90 ? text.slice(0, 88) + "…" : text); }
+  if (chatSheet.hidden) { r.unread++; toast(labelOf(r, m.from) + ": " + (text.length > 80 ? text.slice(0, 78) + "…" : text)); }
   renderChat(); syncChat();
 }
 
 const chatSheet = $("#chat"), chatLog = $("#chat-log"), chatText = $("#chat-text"), chatBtn = $("#open-chat");
+const clock = (at) => new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 function renderChat() {
   if (chatSheet.hidden) return;
-  const r = room, frag = document.createDocumentFragment(); let q = "";
-  const line = (cls, text) => { const el = document.createElement("p"); el.className = cls; el.textContent = text; frag.appendChild(el); return el; };
-  const log = r ? r.log : [];
-  const who = [...new Set(log.filter((m) => !m.mine).map((m) => m.from))];
-  if (!log.length) line("chat-empty", "Say something about the card. Messages disappear when you stop playing together.");
+  const r = room, log = r ? r.log : [], frag = document.createDocumentFragment();
+  const stick = chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 80;
+  const add = (cls, text, tag) => { const el = document.createElement(tag || "p"); el.className = cls; el.textContent = text; frag.appendChild(el); return el; };
+  if (!log.length) add("chat-empty", "Say something about the card. Messages disappear when you stop playing together.");
+  let q = "", last = null;
   log.forEach((m, i) => {
+    if (m.joined) { add("chat-note", `${labelOf(r, m.joined)} joined the chat`); last = null; return; }
     const now = m.q ? m.q.join() : q;
-    if (now !== q) { q = now; const t = ALL.get(m.q[0]); if (t) line("chat-q", t.qs[m.q[1]]); }
-    if (!m.mine && r.others.size > 1) line("chat-who", "Person " + (who.indexOf(m.from) + 2)); /* only needed with three or more */
-    line("bubble" + (m.mine ? " mine" : "") + (m.mine && !m.got.length ? " unsent" : ""), m.text);
-    if (m.mine && !log.slice(i + 1).some((x) => x.mine)) line("chat-state", m.got.length ? "Delivered" : "Not delivered yet");
+    if (now !== q) { q = now; const t = ALL.get(m.q[0]); if (t) { add("chat-q", t.qs[m.q[1]]); last = null; } }
+    const who = m.mine ? "me" : m.from;
+    if (!m.mine && who !== last) {
+      const v = r.names.get(m.from), el = add("chat-who c" + (v ? v.c : 0), "");
+      const face = document.createElement("span"); face.className = "face"; face.setAttribute("aria-hidden", "true"); face.textContent = [...(v ? v.name : "?")][0].toUpperCase();
+      const time = document.createElement("span"); time.className = "at"; time.textContent = m.at ? clock(m.at) : "";
+      el.append(face, labelOf(r, m.from), time);
+    }
+    last = who;
+    add("bubble" + (m.mine ? " mine" : "") + (m.mine && !m.got.length ? " unsent" : ""), m.text);
+    if (m.mine && !log.slice(i + 1).some((x) => x.mine)) {
+      const n = m.to.filter((id) => m.got.includes(id)).length;
+      add("chat-state", !m.got.length ? "Not delivered yet" : m.to.length > 1 && n < m.to.length ? `Delivered to ${n} of ${m.to.length}` : "Delivered");
+    }
   });
-  chatLog.replaceChildren(frag); chatLog.scrollTop = chatLog.scrollHeight;
+  const top = chatLog.scrollTop; chatLog.replaceChildren(frag); chatLog.scrollTop = stick ? chatLog.scrollHeight : top;
+}
+function syncTyping() {
+  const r = room, now = Date.now(), el = $("#chat-typing"); if (!r) { el.textContent = ""; return; }
+  r.typing.forEach((until, id) => { if (until <= now || !r.others.has(id)) r.typing.delete(id); });
+  const who = [...r.typing.keys()].map((id) => labelOf(r, id));
+  el.textContent = !who.length ? "" : who.length === 1 ? `${who[0]} is typing…` : who.length === 2 ? `${who[0]} and ${who[1]} are typing…` : "Several people are typing…";
+  clearTimeout(r.typingTimer); if (who.length) r.typingTimer = setTimeout(syncTyping, 1000);
 }
 function syncChat() {
-  chatBtn.hidden = !room;
   const n = room ? room.unread : 0, badge = $("#chat-n");
   badge.hidden = !n; badge.textContent = n > 9 ? "9+" : n;
   chatBtn.setAttribute("aria-label", n ? `Chat, ${n} new` : "Chat");
   if (chatSheet.hidden) return;
-  const can = !!(room && room.peers.size), away = can && !room.others.size;
+  const ask = naming || !chatName, can = !!(room && room.peers.size), away = can && !room.others.size;
+  $("#name-form").hidden = !ask; $("#chat-main").hidden = ask; $("#chat-people").hidden = ask;
+  if (ask) return;
+  const here = room ? [...room.others.keys()] : [], named = here.filter((id) => room.names.has(id)), rest = here.length - named.length;
+  $("#chat-names").textContent = [chatName + " (you)", ...named.map((id) => labelOf(room, id))].join(", ") + (rest ? ` + ${rest} not in the chat yet` : "");
+  $("#chat-invite").hidden = can;
   chatText.disabled = $("#chat-send").disabled = !can;
-  chatText.placeholder = !can ? "They need to open the link first" : away ? "They'll see this when they're back" : "Type a message";
+  chatText.placeholder = !can ? "Waiting for someone to join" : away ? "They'll see this when they're back" : "Type a message";
   if (cur) { $("#chat-card-text").textContent = cur.qs[layer]; $("#chat-peel").textContent = layer < 2 ? "Peel deeper" : "Next question"; }
 }
 /* phone keyboards cover the bottom of the page, so fit the chat to what is still visible */
@@ -5920,24 +6015,47 @@ function fitChat() {
 }
 if (window.visualViewport) ["resize", "scroll"].forEach((e) => visualViewport.addEventListener(e, fitChat));
 function growChat() { chatText.style.height = "auto"; chatText.style.height = Math.min(chatText.scrollHeight + 2, 132) + "px"; }
+const hasMouse = () => matchMedia("(hover: hover)").matches;
 function openChat() {
-  if (!room) return;
-  room.unread = 0; $("#toast").hidden = true;
+  if (room) room.unread = 0;
+  backToChat = false; naming = false; $("#toast").hidden = true;
   chatSheet.hidden = false; scrim.hidden = false; document.documentElement.classList.add("chatting");
-  syncChat(); fitChat(); renderChat();
-  if (matchMedia("(hover: hover)").matches && !chatText.disabled) chatText.focus(); else $("#close-chat").focus();
+  syncChat(); fitChat(); renderChat(); chatLog.scrollTop = chatLog.scrollHeight;
+  if (!chatName) askName(); else if (hasMouse() && !chatText.disabled) chatText.focus(); else $("#close-chat").focus();
+}
+/* first thing after pressing Chat, and again from "Change name" */
+function askName() {
+  naming = true; let saved = ""; try { saved = localStorage.getItem("askie-name") || ""; } catch (e) {}
+  $("#chat-name").value = chatName || cleanName(saved);
+  $("#name-go").textContent = chatName ? "Save name" : "Start chatting";
+  syncChat(); $("#chat-name").focus(); $("#chat-name").select();
 }
 function closeChat() {
   if (chatSheet.hidden) return;
   chatSheet.hidden = true; scrim.hidden = true; document.documentElement.classList.remove("chatting");
-  if (!chatBtn.hidden) chatBtn.focus();
+  chatBtn.focus();
 }
 chatBtn.addEventListener("click", openChat);
+$("#chat-rename").addEventListener("click", askName);
+$("#name-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = cleanName($("#chat-name").value); if (!name) { $("#chat-name").focus(); return; }
+  chatName = name; naming = false; try { localStorage.setItem("askie-name", name); } catch (e) {}
+  if (room) { saveChat(room); room.peers.forEach((_, id) => tellName(room, id)); }
+  syncChat(); renderChat(); chatLog.scrollTop = chatLog.scrollHeight;
+  if (!chatText.disabled) chatText.focus(); else $("#send-invite").focus();
+});
+/* no one here yet: show the link, and come back to the chat once they've joined */
+$("#send-invite").addEventListener("click", () => { closeChat(); openTogether(); backToChat = true; });
 $("#close-chat").addEventListener("click", closeChat);
 $("#chat-peel").addEventListener("click", () => peel());
 $("#chat-send").addEventListener("pointerdown", (e) => e.preventDefault()); /* keeps the keyboard up */
 $("#chat-form").addEventListener("submit", (e) => { e.preventDefault(); if (say(chatText.value)) { chatText.value = ""; growChat(); } });
-chatText.addEventListener("input", growChat);
+chatText.addEventListener("input", () => {
+  growChat();
+  const r = room, now = Date.now(); if (!r || !chatText.value.trim() || now - r.typedAt < 2500) return;
+  r.typedAt = now; r.others.forEach((_, id) => sendTo(r, id, { typing: true }));
+});
 chatText.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#chat-form").requestSubmit(); }
 });
