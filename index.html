@@ -5627,10 +5627,9 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && anySheet
 /* ---------- Play together ----------
    Two phones, one card. The invite link carries a random code after the #, which browsers never send to a server.
    Both phones turn that code into a channel name and an encryption key, then pass "which card we're on" through
-   free public relays. The relays only ever see scrambled text. Three are used at once in case one is down or blocked.
+   free public relays. The relays only ever see scrambled text. Two are used at once in case one is down.
    Only card ids travel, never question text, so nothing received is ever put on the page as HTML. */
-/* the last one uses the normal web port, for networks that block the others */
-const RELAYS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://mqtt.eclipseprojects.io:443/mqtt"];
+const RELAYS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
 const ROOM_LIFE = 6 * 60 * 60; /* seconds a room is remembered after its last move */
 /* four characters, no vowels or lookalikes; the longer forms are from earlier links, which still open */
 const LETTERS = "bcdfghjkmnpqrstvwxyz23456789";
