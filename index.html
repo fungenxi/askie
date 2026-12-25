@@ -221,6 +221,32 @@ header { align-items: center; }
   animation: up .35s cubic-bezier(.22,.8,.3,1);
 }
 @media (min-width: 600px) { .sheet { bottom: auto; top: 12vh; border-radius: 20px; border-bottom: 1px solid var(--line); width: calc(100% - 32px); } }
+.chatting { overflow: hidden; }
+.chatting .toast { bottom: auto; top: calc(16px + env(safe-area-inset-top, 0px)); }
+.chat-btn { width: 100%; margin-top: -8px; }
+.chat-n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-size: .75rem; line-height: 20px; text-align: center; }
+.chat { position: fixed; z-index: 41; left: 0; right: 0; top: var(--top, 0px); height: var(--h, 100dvh); display: flex; flex-direction: column; gap: 12px; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 12px; background: var(--bg); }
+.chat h2 { margin: 0; font: 400 1.6rem var(--f-display); }
+.chat-card { flex: none; padding: 12px 16px 6px; border-radius: 14px; background: var(--c-light); color: var(--ink-on-light); }
+.chat-card p { margin: 0; font: 400 1.12rem/1.35 var(--f-q); text-wrap: pretty; }
+.chat-card .foot-link { color: var(--c-deep); padding: 8px 0; }
+.chat-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; padding: 4px 0; }
+.chat-log > :first-child { margin-top: auto; }
+.chat-log p { margin: 0; }
+.bubble { align-self: flex-start; max-width: 82%; padding: 10px 14px; border-radius: 16px 16px 16px 5px; background: var(--surface); color: var(--ink); font-size: 1rem; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble.mine { align-self: flex-end; border-radius: 16px 16px 5px 16px; background: var(--accent); color: var(--accent-ink); }
+.bubble.unsent { opacity: .6; }
+.chat-q { align-self: center; max-width: 88%; padding: 10px 0 4px; text-align: center; font: italic 400 .95rem/1.35 var(--f-q); color: var(--ink-soft); text-wrap: balance; }
+.chat-who, .chat-state { font-size: .75rem; color: var(--ink-soft); }
+.chat-state { align-self: flex-end; }
+.chat-empty { margin-bottom: auto !important; padding: 0 12px; text-align: center; font-size: .92rem; line-height: 1.5; color: var(--ink-soft); text-wrap: balance; }
+.chat-form { flex: none; display: flex; align-items: flex-end; gap: 8px; padding-bottom: env(safe-area-inset-bottom, 0px); }
+.chat-form textarea { flex: 1; min-width: 0; min-height: 48px; max-height: 132px; resize: none; padding: 12px 14px; border: 1px solid var(--ink-faint); border-radius: 14px; background: var(--bg-deep); color: var(--ink); font: 500 16px/1.4 var(--f-ui); }
+.chat-form textarea::placeholder { color: var(--ink-soft); opacity: 1; }
+.chat-form button { flex: none; width: 48px; height: 48px; border: 0; border-radius: 14px; display: grid; place-items: center; cursor: pointer; background: var(--accent); color: var(--accent-ink); }
+.chat-form button:disabled, .chat-form textarea:disabled { opacity: .5; cursor: default; }
+.chat-form svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 600px) { .chat { left: 50%; right: auto; top: 10vh; width: min(540px, calc(100% - 32px)); height: min(680px, 80vh); transform: translateX(-50%); padding: 20px; border: 1px solid var(--line); border-radius: 20px; } }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; }
 .sheet h2 { margin: 0; font: 400 1.6rem var(--f-display); }
 .close { width: 40px; height: 40px; margin-right: -8px; border: 0; background: none; border-radius: 10px; display: grid; place-items: center; cursor: pointer; color: var(--ink-soft); }
@@ -344,6 +370,10 @@ li.is-seen .lq { color: var(--ink-soft); }
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.3-8.9-8.6C1.7 8.2 3.6 5 6.9 5c2 0 3.3 1.1 5.1 2.9C13.8 6.1 15.1 5 17.1 5c3.3 0 5.2 3.2 3.8 6.4C19 15.7 12 20 12 20z"/></svg><span class="lbl">Save</span>
       </button>
     </div>
+    <button type="button" class="btn chat-btn" id="open-chat" aria-haspopup="dialog" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.6A7.5 7.5 0 1 1 20 11.5z"/></svg>
+      <span>Chat</span><span class="chat-n" id="chat-n" hidden></span>
+    </button>
     <p class="how">Tap to peel · swipe for a new question</p>
     <div class="foot">
       <button type="button" class="foot-link" id="new-deck">New deck</button>
@@ -385,6 +415,26 @@ li.is-seen .lq { color: var(--ink-soft); }
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<div class="chat" id="chat" role="dialog" aria-modal="true" aria-labelledby="chat-title" hidden>
+  <div class="sheet-head">
+    <h2 id="chat-title">Chat</h2>
+    <button type="button" class="close" id="close-chat" aria-label="Close chat">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="chat-card">
+    <p id="chat-card-text"></p>
+    <button type="button" class="foot-link" id="chat-peel">Peel deeper</button>
+  </div>
+  <div class="chat-log" id="chat-log" role="log" aria-live="polite" tabindex="0" aria-label="Messages"></div>
+  <form class="chat-form" id="chat-form">
+    <textarea id="chat-text" rows="1" maxlength="1000" enterkeyhint="send" autocomplete="off" aria-label="Message"></textarea>
+    <button type="submit" id="chat-send" aria-label="Send">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+    </button>
+  </form>
+</div>
 
 <div class="sheet" id="together" role="dialog" aria-modal="true" aria-labelledby="together-title" hidden>
   <div class="sheet-head">
@@ -5269,6 +5319,7 @@ function layoutStack() {
 }
 
 function updateControls() {
+  syncChat();
   peelLabel.textContent = layer < 2 ? "Peel deeper" : "Next question";
   backBtn.disabled = layer === 0;
   const on = cur && isSaved(keyOf(cur.id, layer));
@@ -5511,8 +5562,8 @@ function openJokes() { nextJoke(); jokesSheet.hidden = false; scrim.hidden = fal
 function closeJokes() { jokesSheet.hidden = true; scrim.hidden = true; $("#open-jokes").focus(); }
 $("#open-jokes").addEventListener("click", openJokes);
 $("#close-jokes").addEventListener("click", closeJokes);
-const anySheetOpen = () => !sheet.hidden || !jokesSheet.hidden || !togetherSheet.hidden;
-function closeAny() { if (!sheet.hidden) closeSettings(); if (!jokesSheet.hidden) closeJokes(); if (!togetherSheet.hidden) closeTogether(); }
+const anySheetOpen = () => !sheet.hidden || !jokesSheet.hidden || !togetherSheet.hidden || !chatSheet.hidden;
+function closeAny() { if (!sheet.hidden) closeSettings(); if (!jokesSheet.hidden) closeJokes(); if (!togetherSheet.hidden) closeTogether(); closeChat(); }
 scrim.addEventListener("click", closeAny);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && anySheetOpen()) closeAny(); });
 
@@ -5543,15 +5594,16 @@ let nextCode = "";
 const inviteUrl = () => location.origin + location.pathname + "#" + (room ? room.code : nextCode);
 const still = () => reduced() || document.hidden || view !== "play";
 
-async function seal(r, msg) {
+const seal = (r, msg) => sealWith(r.key, msg), unseal = (r, text) => unsealWith(r.key, text);
+async function sealWith(key, msg) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const body = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, r.key, new TextEncoder().encode(JSON.stringify(msg))));
+  const body = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(msg))));
   const out = new Uint8Array(12 + body.length); out.set(iv); out.set(body, 12);
   return b64(out);
 }
-async function unseal(r, text) {
+async function unsealWith(key, text) {
   const raw = unb64(text);
-  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(0, 12) }, r.key, raw.slice(12))));
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(0, 12) }, key, raw.slice(12))));
 }
 function loadRelayLib() {
   return relayLib || (relayLib = new Promise((ok, no) => {
@@ -5572,21 +5624,21 @@ async function sendCard(r) {
   if (room === r) send(r, "card", text, { qos: 0, retain: true, properties: { messageExpiryInterval: ROOM_LIFE } });
 }
 async function sendHere(r, hello) {
-  if (!r.key) return;
-  const text = await seal(r, { from: r.me, hello: !!hello });
+  if (!r.key || (document.hidden && !hello)) return;
+  const text = await seal(r, { from: r.me, tab: r.tab, pub: r.pub, hello: !!hello });
   if (room === r) send(r, "here", text);
 }
 /* tell the other phone where we are; called after every move made on this one */
 function share() {
   if (!room || !cur) return;
   room.want = null;
-  room.card = { n: (room.card ? room.card.n : 0) + 1, by: room.me, aud, id: cur.id, layer };
+  room.card = { n: (room.card ? room.card.n : 0) + 1, by: room.tab, aud, id: cur.id, layer };
   rememberRoom(); sendCard(room);
 }
 const newer = (a, b) => !b || a.n > b.n || (a.n === b.n && a.by > b.by);
 function receiveCard(r, m) {
   const ok = m && Number.isInteger(m.n) && typeof m.by === "string" && [0, 1, 2].includes(m.layer);
-  if (!ok || m.by === r.me) return;
+  if (!ok || m.by === r.tab) return;
   if (!newer(m, r.card)) { if (m.n !== r.card.n || m.by !== r.card.by) sendCard(r); return; }
   const t = ALL.get(m.id);
   if (!t) { toast("They're on a different version of Askie. Refresh both phones."); return; }
@@ -5605,28 +5657,36 @@ function follow() {
   else if (to.layer !== layer) { layer = to.layer; layoutStack(); markSeen(cur, layer); }
 }
 function receiveHere(r, m) {
-  if (!m || typeof m.from !== "string" || m.from === r.me) return;
+  if (!m || typeof m.from !== "string") return;
+  if (m.from === r.me) {
+    /* a duplicated tab starts out as a copy of this one: take a new name */
+    if (!m.bye && m.tab !== r.tab && ++r.clones === 2) newIdentity(r).then(() => makeBye(r)).then(() => { if (room === r) { saveChat(r); sendHere(r, true); } });
+    return;
+  }
   if (m.bye) { r.others.delete(m.from); syncTogether(); return; }
+  meet(r, m.from, m.pub);
   const joined = !r.others.has(m.from), first = !r.others.size;
   r.others.set(m.from, Date.now());
   if (m.hello) { sendHere(r); sendCard(r); }
+  flushChat(r);
   if (first && !r.met) { r.met = true; toast("Connected. You're on the same card."); if (!$("#together").hidden) closeTogether(); }
   else if (joined && m.hello && r.others.size > 1) toast(`Someone joined. ${r.others.size + 1} of you are here.`);
   syncTogether();
 }
+const makeBye = async (r) => { r.bye = await seal(r, { from: r.me, bye: true }); };
 async function openRoom(code, host) {
   closeRoom(false);
-  const r = room = { code, me: randomCode(), relays: [], others: new Map(), card: null, want: null, met: false };
-  rememberRoom(); syncTogether();
+  const r = room = { code, tab: randomCode(), me: "", relays: [], others: new Map(), peers: new Map(), tried: new Map(), log: [], unread: 0, clones: 0, card: null, want: null, met: false };
+  rememberRoom(); syncTogether(); syncAddress();
   if (host) share();
   try {
     const [[name, secret]] = await Promise.all([stretch(code), loadRelayLib()]);
     if (room !== r) return;
     r.channel = "askie/" + b64(name).slice(0, 32);
     r.key = await crypto.subtle.importKey("raw", secret, "AES-GCM", false, ["encrypt", "decrypt"]);
-    r.bye = await seal(r, { from: r.me, bye: true });
+    await loadIdentity(r); await makeBye(r); saveChat(r);
   } catch (e) {
-    if (room === r) { closeRoom(true); toast("Couldn't start playing together. Check your connection and try again."); }
+    if (room === r) { closeRoom(true); syncAddress(code); toast("Couldn't start playing together. Check your connection and try again."); }
     return;
   }
   if (room !== r) return;
@@ -5643,7 +5703,7 @@ async function openRoom(code, host) {
     c.on("message", async (topic, payload) => {
       let m; try { m = await unseal(r, new TextDecoder().decode(payload)); } catch (e) { return; }
       if (room !== r) return;
-      if (topic.endsWith("/card")) receiveCard(r, m); else receiveHere(r, m);
+      if (topic.endsWith("/card")) receiveCard(r, m); else if (topic.endsWith("/chat")) receiveChat(r, m); else receiveHere(r, m);
     });
     c.on("close", () => { if (room === r) syncTogether(); });
     c.on("error", () => {});
@@ -5660,18 +5720,19 @@ function closeRoom(forget) {
   if (r.bye) send(r, "here", r.bye);
   clearInterval(r.beat); clearTimeout(r.later);
   r.relays.forEach((c) => c.end());
-  room = null; if (forget) forgetRoom();
-  syncTogether();
+  room = null; if (forget) { forgetRoom(); try { sessionStorage.removeItem("askie-me"); } catch (e) {} }
+  closeChat(); syncTogether(); syncAddress();
 }
 
 const togetherSheet = $("#together"), togetherBtn = $("#open-together");
 function syncTogether() {
   const on = room && room.relays.some((c) => c.connected), here = on && room.others.size > 0;
   const all = room ? room.others.size + 1 : 1;
-  const text = !room ? "Play together" : !on ? "Connecting…" : !here ? "Waiting for them" : all > 2 ? all + " of you here" : "You're both here";
+  const text = !room ? "Play together" : !on ? "Connecting…" : !here ? (room.met ? "They've stepped away" : "Waiting for them") : all > 2 ? all + " of you here" : "You're both here";
   if (togetherBtn.textContent !== text) togetherBtn.textContent = text;
   togetherBtn.classList.toggle("here", !!here); togetherBtn.classList.toggle("wait", !!room && !here);
   $("#leave-room").hidden = !room;
+  syncChat();
   $("#together-url").textContent = inviteUrl().replace("https://", "");
   $("#together-say").textContent = here ? "You're all on the same card. Send the link to anyone else who wants to join."
     : "Anyone with this link sees the same card as you, live. Everyone can peel and swipe.";
@@ -5703,17 +5764,23 @@ $("#link-row").addEventListener("click", () => { if (getSelection().isCollapsed)
 $("#leave-room").addEventListener("click", () => { closeRoom(true); closeTogether(); toast("Back to just you"); });
 /* phones drop the connection when locked: catch up as soon as the page is back */
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden || !room) return;
+  if (!room) return;
+  if (document.hidden) { if (room.bye) send(room, "here", room.bye); return; }
   room.relays.forEach((c) => { if (!c.connected) c.reconnect(); });
   sendHere(room, true); follow();
 });
 window.addEventListener("pagehide", () => { if (room && room.bye) send(room, "here", room.bye); });
 /* an invite in the address wins; otherwise pick up a recent room after a refresh */
+/* the code stays in the address during a game: apps like Telegram open links in a browser of their own, and
+   "Open in Safari" passes on whatever the address says at that moment */
+function syncAddress(code) {
+  code = code || (room && room.code) || view;
+  try { if (location.hash !== "#" + code) history.replaceState(null, "", "#" + code); } catch (e) {}
+}
 function joinFromAddress() {
   const code = location.hash.replace(/^#(with=)?/, "");
   if (!code || code === "play" || code === "browse") return false;
-  try { history.replaceState(null, "", "#play"); } catch (e) {}
-  if (!CODE.test(code)) { toast("That link looks incomplete. Ask them to send it again."); return true; }
+  if (!CODE.test(code)) { syncAddress(); toast("That link looks incomplete. Ask them to send it again."); return true; }
   if (!room || room.code !== code) openRoom(code, false);
   return true;
 }
@@ -5724,6 +5791,157 @@ function resumeRoom() {
   } catch (e) {}
 }
 
+/* ---------- Chat ----------
+   The game code is short enough to guess, so it isn't trusted with what people say to each other. Each phone makes its
+   own key pair, and every two phones agree on a secret of their own (ECDH). Someone who guesses the code can't read
+   earlier or passing messages; to be sent any they'd have to join, and then everyone sees the head count go up.
+   A phone's name is a fingerprint of its key, so nobody can swap in another key under the same name.
+   Messages live in this tab only and go when the game is stopped. They are shown as plain text, never as HTML. */
+const ECDH = { name: "ECDH", namedCurve: "P-256" };
+const bytesOf = (s) => new TextEncoder().encode(s);
+const nameOf = async (pub) => b64(new Uint8Array(await crypto.subtle.digest("SHA-256", unb64(pub)))).slice(0, 22);
+async function newIdentity(r) {
+  const pair = await crypto.subtle.generateKey(ECDH, true, ["deriveBits"]);
+  r.priv = pair.privateKey; r.jwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
+  r.pub = b64(new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey)));
+  r.me = await nameOf(r.pub); r.peers.clear();
+}
+/* the same phone after a refresh keeps its name and what was said */
+async function loadIdentity(r) {
+  try {
+    const s = JSON.parse(sessionStorage.getItem("askie-me") || "null");
+    if (s && s.code === r.code) {
+      r.priv = await crypto.subtle.importKey("jwk", s.jwk, ECDH, false, ["deriveBits"]);
+      r.jwk = s.jwk; r.pub = s.pub; r.me = await nameOf(s.pub); r.log = Array.isArray(s.log) ? s.log : [];
+      return;
+    }
+  } catch (e) {}
+  await newIdentity(r);
+}
+function saveChat(r) {
+  try { sessionStorage.setItem("askie-me", JSON.stringify({ code: r.code, jwk: r.jwk, pub: r.pub, log: r.log.slice(-200) })); } catch (e) {}
+}
+async function pairKey(r, id, pub) {
+  if (await nameOf(pub) !== id) throw new Error("name");
+  const theirs = await crypto.subtle.importKey("raw", unb64(pub), ECDH, false, []);
+  const secret = await crypto.subtle.deriveBits({ name: "ECDH", public: theirs }, r.priv, 256);
+  const base = await crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: bytesOf([r.me, id].sort().join(" ")), info: bytesOf("askie chat") },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+function meet(r, id, pub) {
+  if (r.peers.has(id) || typeof pub !== "string" || r.peers.size >= 12) return;
+  const p = { key: pairKey(r, id, pub) };
+  r.peers.set(id, p);
+  p.key.then(() => { if (room === r) { flushChat(r); syncChat(); } }, () => { if (r.peers.get(id) === p) r.peers.delete(id); });
+}
+async function sendTo(r, id, inner) {
+  const p = r.peers.get(id); if (!p) return;
+  try {
+    const box = await sealWith(await p.key, { from: r.me, ...inner });
+    const text = await seal(r, { from: r.me, to: id, box });
+    if (room === r) send(r, "chat", text);
+  } catch (e) {}
+}
+/* send what hasn't arrived yet to whoever is here; called again each time someone checks in */
+function flushChat(r) {
+  const now = Date.now();
+  r.log.forEach((m) => {
+    if (!m.mine) return;
+    r.others.forEach((_, id) => {
+      if (!r.peers.has(id) || m.got.includes(id) || (m.got.length && !m.to.includes(id))) return;
+      const key = m.id + id; if (now - (r.tried.get(key) || 0) < 3000) return;
+      r.tried.set(key, now); sendTo(r, id, { id: m.id, text: m.text, q: m.q });
+    });
+  });
+}
+function say(text) {
+  const r = room; text = text.trim().slice(0, 1000);
+  if (!r || !text || !r.peers.size) return false;
+  r.log.push({ id: randomCode(), mine: true, text, q: cur ? [cur.id, layer] : null, to: [...r.others.keys()].filter((id) => r.peers.has(id)), got: [] });
+  saveChat(r); renderChat(); flushChat(r);
+  return true;
+}
+async function receiveChat(r, m) {
+  if (!m || m.to !== r.me || typeof m.box !== "string") return;
+  const p = r.peers.get(m.from);
+  if (!p) { sendHere(r, true); return; } /* not introduced yet: say hello, and they'll send it again */
+  let inner; try { inner = await unsealWith(await p.key, m.box); } catch (e) { return; }
+  if (room !== r || !inner || inner.from !== m.from) return;
+  if (inner.ack) {
+    const mine = r.log.find((x) => x.mine && x.id === inner.ack);
+    if (mine && !mine.got.includes(m.from)) { mine.got.push(m.from); saveChat(r); renderChat(); }
+    return;
+  }
+  if (typeof inner.id !== "string" || typeof inner.text !== "string") return;
+  sendTo(r, m.from, { ack: inner.id });
+  if (r.log.some((x) => x.id === inner.id)) return;
+  const q = Array.isArray(inner.q) && ALL.has(inner.q[0]) && [0, 1, 2].includes(inner.q[1]) ? inner.q.slice(0, 2) : null;
+  const text = inner.text.slice(0, 1000);
+  r.log.push({ id: inner.id, from: m.from, text, q });
+  saveChat(r);
+  if (chatSheet.hidden) { r.unread++; toast(text.length > 90 ? text.slice(0, 88) + "…" : text); }
+  renderChat(); syncChat();
+}
+
+const chatSheet = $("#chat"), chatLog = $("#chat-log"), chatText = $("#chat-text"), chatBtn = $("#open-chat");
+function renderChat() {
+  if (chatSheet.hidden) return;
+  const r = room, frag = document.createDocumentFragment(); let q = "";
+  const line = (cls, text) => { const el = document.createElement("p"); el.className = cls; el.textContent = text; frag.appendChild(el); return el; };
+  const log = r ? r.log : [];
+  const who = [...new Set(log.filter((m) => !m.mine).map((m) => m.from))];
+  if (!log.length) line("chat-empty", "Say something about the card. Messages disappear when you stop playing together.");
+  log.forEach((m, i) => {
+    const now = m.q ? m.q.join() : q;
+    if (now !== q) { q = now; const t = ALL.get(m.q[0]); if (t) line("chat-q", t.qs[m.q[1]]); }
+    if (!m.mine && r.others.size > 1) line("chat-who", "Person " + (who.indexOf(m.from) + 2)); /* only needed with three or more */
+    line("bubble" + (m.mine ? " mine" : "") + (m.mine && !m.got.length ? " unsent" : ""), m.text);
+    if (m.mine && !log.slice(i + 1).some((x) => x.mine)) line("chat-state", m.got.length ? "Delivered" : "Not delivered yet");
+  });
+  chatLog.replaceChildren(frag); chatLog.scrollTop = chatLog.scrollHeight;
+}
+function syncChat() {
+  chatBtn.hidden = !room;
+  const n = room ? room.unread : 0, badge = $("#chat-n");
+  badge.hidden = !n; badge.textContent = n > 9 ? "9+" : n;
+  chatBtn.setAttribute("aria-label", n ? `Chat, ${n} new` : "Chat");
+  if (chatSheet.hidden) return;
+  const can = !!(room && room.peers.size), away = can && !room.others.size;
+  chatText.disabled = $("#chat-send").disabled = !can;
+  chatText.placeholder = !can ? "They need to open the link first" : away ? "They'll see this when they're back" : "Type a message";
+  if (cur) { $("#chat-card-text").textContent = cur.qs[layer]; $("#chat-peel").textContent = layer < 2 ? "Peel deeper" : "Next question"; }
+}
+/* phone keyboards cover the bottom of the page, so fit the chat to what is still visible */
+function fitChat() {
+  const vv = window.visualViewport; if (!vv || chatSheet.hidden) return;
+  chatSheet.style.setProperty("--h", vv.height + "px"); chatSheet.style.setProperty("--top", vv.offsetTop + "px");
+  chatLog.scrollTop = chatLog.scrollHeight;
+}
+if (window.visualViewport) ["resize", "scroll"].forEach((e) => visualViewport.addEventListener(e, fitChat));
+function growChat() { chatText.style.height = "auto"; chatText.style.height = Math.min(chatText.scrollHeight + 2, 132) + "px"; }
+function openChat() {
+  if (!room) return;
+  room.unread = 0; $("#toast").hidden = true;
+  chatSheet.hidden = false; scrim.hidden = false; document.documentElement.classList.add("chatting");
+  syncChat(); fitChat(); renderChat();
+  if (matchMedia("(hover: hover)").matches && !chatText.disabled) chatText.focus(); else $("#close-chat").focus();
+}
+function closeChat() {
+  if (chatSheet.hidden) return;
+  chatSheet.hidden = true; scrim.hidden = true; document.documentElement.classList.remove("chatting");
+  if (!chatBtn.hidden) chatBtn.focus();
+}
+chatBtn.addEventListener("click", openChat);
+$("#close-chat").addEventListener("click", closeChat);
+$("#chat-peel").addEventListener("click", () => peel());
+$("#chat-send").addEventListener("pointerdown", (e) => e.preventDefault()); /* keeps the keyboard up */
+$("#chat-form").addEventListener("submit", (e) => { e.preventDefault(); if (say(chatText.value)) { chatText.value = ""; growChat(); } });
+chatText.addEventListener("input", growChat);
+chatText.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#chat-form").requestSubmit(); }
+});
+
 /* ---------- Views + audience ---------- */
 function setView(v, fromHash) {
   view = v === "browse" ? "browse" : "play";
@@ -5733,7 +5951,7 @@ function setView(v, fromHash) {
     if (b.dataset.view === view) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
   if (view === "browse") renderBrowse(false);
-  if (!fromHash) { try { history.replaceState(null, "", "#" + view); } catch (e) {} }
+  if (!fromHash) syncAddress();
 }
 document.querySelectorAll(".views button").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
 window.addEventListener("hashchange", () => joinFromAddress() || setView(location.hash === "#browse" ? "browse" : "play", true));
