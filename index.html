@@ -44,7 +44,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-.play { display: flex; flex-direction: column; gap: 22px; }
+.play, .table { display: flex; flex-direction: column; gap: 22px; }
 .btn-main span { white-space: nowrap; }
 html, body { min-height: 100%; }
 body {
@@ -144,7 +144,7 @@ header { display: flex; justify-content: space-between; align-items: center; gap
 .q { margin: 0; flex: 1; font: 400 clamp(1.5rem, 6.4vw, 1.9rem)/1.22 var(--f-q); letter-spacing: -.005em; text-wrap: pretty; }
 
 /* Controls */
-.controls { display: grid; grid-template-columns: auto 1fr auto auto; gap: 8px; }
+.controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .btn {
   height: 50px; padding: 0 16px; border-radius: 12px;
   border: 1px solid var(--line); background: transparent;
@@ -161,12 +161,7 @@ header { display: flex; justify-content: space-between; align-items: center; gap
 .btn svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .heart[aria-pressed="true"] svg { fill: var(--accent); stroke: var(--accent); }
 .how { margin: -8px 0 0; text-align: center; font-size: .8rem; color: var(--ink-faint); }
-@media (max-width: 460px) {
-  .controls { grid-template-columns: 50px 1fr 50px 50px; }
-  .controls .lbl { display: none; }
-  .controls .btn { padding: 0; }
-  .controls .btn-main { padding: 0 12px; }
-}
+.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* Browse */
 .search {
@@ -224,12 +219,31 @@ header { align-items: center; }
 .chatting { overflow: hidden; }
 .chatting .toast { bottom: auto; top: calc(16px + env(safe-area-inset-top, 0px)); }
 .chat-btn { width: 100%; margin-top: -8px; }
-.chat-n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-size: .75rem; line-height: 20px; text-align: center; }
-.chat { position: fixed; z-index: 41; left: 0; right: 0; top: var(--top, 0px); height: var(--h, 100dvh); display: flex; flex-direction: column; gap: 12px; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 12px; background: var(--bg); }
+.chat-n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent-ink); color: var(--accent); font-size: .75rem; line-height: 20px; text-align: center; }
+.chat { position: fixed; z-index: 41; left: 0; right: 0; top: var(--top, 0px); height: var(--h, 100dvh); display: flex; flex-direction: column; gap: 12px; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 12px; background: var(--bg); overflow: hidden; }
 .chat h2 { margin: 0; font: 400 1.6rem var(--f-display); }
-.chat-card { flex: none; padding: 12px 16px 6px; border-radius: 14px; background: var(--c-light); color: var(--ink-on-light); }
-.chat-card p { margin: 0; font: 400 1.12rem/1.35 var(--f-q); text-wrap: pretty; }
-.chat-card .foot-link { color: var(--c-deep); padding: 8px 0; }
+.chat .table { flex: none; gap: 10px; }
+.chat .meter .step { gap: 5px; font-size: .78rem; }
+.chat .stack { padding-bottom: 16px; }
+.chat .card { min-height: 128px; padding: 16px 18px; border-radius: 16px; }
+.chat .card-top { display: none; }
+.chat .q { font-size: 1.3rem; line-height: 1.25; }
+.chat .controls .btn { height: 44px; font-size: .9rem; }
+@media (max-height: 640px) { .chat .meter { display: none; } .chat .card { min-height: 92px; padding: 12px 16px; } .chat .q { font-size: 1.18rem; } .chat .stack { padding-bottom: 12px; } }
+/* keyboard open: just the card, so there's room for the messages */
+.chat.tight .meter, .chat.tight .controls { display: none; }
+.chat.tight .card { min-height: 0; padding: 12px 16px; }
+.chat.tight .q { font-size: 1.12rem; }
+.talked-btn { margin-left: auto; margin-right: 8px; min-height: 44px; padding: 0 6px; background: none; border: 0; cursor: pointer; font-weight: 600; font-size: .92rem; color: var(--accent); white-space: nowrap; }
+.talked-btn:hover { text-decoration: underline; }
+.talked { flex: 1; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 0; }
+.talked li + li { border-top: 1px solid var(--line); }
+.talked .txt { font-size: 1.15rem; }
+.talked .sub { font-size: .82rem; font-weight: 600; font-family: var(--f-ui); color: var(--ink-soft); overflow-wrap: anywhere; }
+.talked .acts { display: flex; flex-wrap: wrap; gap: 0 18px; margin-bottom: -8px; }
+.talked .acts button { background: none; border: 0; padding: 10px 0; cursor: pointer; font: 600 .88rem var(--f-ui); color: var(--accent); }
+.talked .acts button:hover { text-decoration: underline; }
+.talked .acts span { padding: 10px 0; font: 600 .88rem var(--f-ui); color: var(--ink-soft); }
 .chat-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; padding: 4px 0; }
 .chat-log > :first-child { margin-top: auto; }
 .chat-log p { margin: 0; }
@@ -239,8 +253,10 @@ header { align-items: center; }
 .chat-q { align-self: center; max-width: 88%; padding: 10px 0 4px; text-align: center; font: italic 400 .95rem/1.35 var(--f-q); color: var(--ink-soft); text-wrap: balance; }
 .chat-main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .chat-people { margin: -8px 0 0; font-size: .88rem; line-height: 1.4; color: var(--ink-soft); overflow-wrap: anywhere; }
-.chat-people button { background: none; border: 0; padding: 4px 0 4px 6px; font-weight: 600; font-size: .88rem; color: var(--accent); cursor: pointer; }
-.chat-people button:hover { text-decoration: underline; }
+.chat-people button { width: 40px; height: 40px; margin: -12px 0; padding: 0; background: none; border: 0; border-radius: 10px; display: inline-grid; place-items: center; vertical-align: middle; color: var(--accent); cursor: pointer; }
+.chat-people button:hover { color: var(--accent-hover); }
+.chat-people svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#chat-me { font-weight: 700; color: var(--ink); }
 .name-form { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; }
 .name-form label { font: 400 1.35rem/1.3 var(--f-q); color: var(--ink); }
 .name-form input { height: 54px; padding: 0 16px; border: 1px solid var(--ink-faint); border-radius: 14px; background: var(--bg-deep); color: var(--ink); font: 600 1.05rem var(--f-ui); }
@@ -262,7 +278,7 @@ header { align-items: center; }
 .chat-form button { flex: none; width: 48px; height: 48px; border: 0; border-radius: 14px; display: grid; place-items: center; cursor: pointer; background: var(--accent); color: var(--accent-ink); }
 .chat-form button:disabled, .chat-form textarea:disabled { opacity: .5; cursor: default; }
 .chat-form svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-@media (min-width: 600px) { .chat { left: 50%; right: auto; top: 10vh; width: min(540px, calc(100% - 32px)); height: min(680px, 80vh); transform: translateX(-50%); padding: 20px; border: 1px solid var(--line); border-radius: 20px; } }
+@media (min-width: 600px) { .chat { left: 50%; right: auto; top: 5vh; width: min(540px, calc(100% - 32px)); height: min(820px, 90vh); transform: translateX(-50%); padding: 20px; border: 1px solid var(--line); border-radius: 20px; } }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; }
 .sheet h2 { margin: 0; font: 400 1.6rem var(--f-display); }
 .close { width: 40px; height: 40px; margin-right: -8px; border: 0; background: none; border-radius: 10px; display: grid; place-items: center; cursor: pointer; color: var(--ink-soft); }
@@ -366,6 +382,8 @@ li.is-seen .lq { color: var(--ink-soft); }
   </section>
 
   <section id="play" class="play" aria-label="Play">
+    <!-- the card and its buttons; moves into the chat while that is open -->
+    <div class="table" id="table">
     <div class="meter" id="meter" aria-hidden="true">
       <span class="step on now" data-l="0"><span class="bar"></span>Light</span>
       <span class="step" data-l="1"><span class="bar"></span>Medium</span>
@@ -376,9 +394,6 @@ li.is-seen .lq { color: var(--ink-soft); }
       <button type="button" class="btn" id="back" aria-label="Back a layer" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span class="lbl">Back</span>
       </button>
-      <button type="button" class="btn btn-main" id="peel">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg><span id="peel-label">Peel deeper</span>
-      </button>
       <button type="button" class="btn" id="next" aria-label="New question">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span class="lbl">New</span>
       </button>
@@ -386,11 +401,12 @@ li.is-seen .lq { color: var(--ink-soft); }
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.3-8.9-8.6C1.7 8.2 3.6 5 6.9 5c2 0 3.3 1.1 5.1 2.9C13.8 6.1 15.1 5 17.1 5c3.3 0 5.2 3.2 3.8 6.4C19 15.7 12 20 12 20z"/></svg><span class="lbl">Save</span>
       </button>
     </div>
-    <button type="button" class="btn chat-btn" id="open-chat" aria-haspopup="dialog">
+    </div>
+    <button type="button" class="btn btn-main chat-btn" id="open-chat" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.6A7.5 7.5 0 1 1 20 11.5z"/></svg>
       <span>Chat</span><span class="chat-n" id="chat-n" hidden></span>
     </button>
-    <p class="how">Tap to peel · swipe for a new question</p>
+    <p class="how" id="how">Tap to peel · swipe for a new question</p>
     <div class="foot">
       <button type="button" class="foot-link" id="new-deck">New deck</button>
       <span class="dot" aria-hidden="true">·</span>
@@ -435,11 +451,13 @@ li.is-seen .lq { color: var(--ink-soft); }
 <div class="chat" id="chat" role="dialog" aria-modal="true" aria-labelledby="chat-title" hidden>
   <div class="sheet-head">
     <h2 id="chat-title">Chat</h2>
+    <button type="button" class="talked-btn" id="open-talked" hidden></button>
     <button type="button" class="close" id="close-chat" aria-label="Close chat">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
     </button>
   </div>
-  <p class="chat-people" id="chat-people" hidden><span id="chat-names"></span> <button type="button" id="chat-rename">Change name</button></p>
+  <p class="chat-people" id="chat-people" hidden><span id="chat-me"></span><button type="button" id="chat-rename" aria-label="Change your name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19 4 20zM14.5 6l3.5 3.5"/></svg></button><span id="chat-names"></span></p>
+  <ul class="talked" id="talked" hidden></ul>
   <form class="name-form" id="name-form" hidden>
     <label for="chat-name">What's your name?</label>
     <input type="text" id="chat-name" maxlength="20" autocomplete="nickname" autocapitalize="words" enterkeyhint="go" spellcheck="false">
@@ -447,10 +465,6 @@ li.is-seen .lq { color: var(--ink-soft); }
     <button type="submit" class="btn btn-main" id="name-go">Start chatting</button>
   </form>
   <div class="chat-main" id="chat-main">
-  <div class="chat-card">
-    <p id="chat-card-text"></p>
-    <button type="button" class="foot-link" id="chat-peel">Peel deeper</button>
-  </div>
   <div class="chat-log" id="chat-log" role="log" aria-live="polite" tabindex="0" aria-label="Messages"></div>
   <div class="chat-invite" id="chat-invite" hidden>
     <p>You're the only one here so far.</p>
@@ -5159,7 +5173,7 @@ FRESH.forEach(([kind, list]) => list.forEach((qs, i) => qs && ALL.set(kind + ":"
 KNOW.forEach((qs, i) => ALL.set("know:" + i, { id: "know:" + i, aud: "date", qs, match: false, know: true }));
 
 const $ = (s) => document.querySelector(s);
-const stack = $("#stack"), peelLabel = $("#peel-label"), saveBtn = $("#save"), backBtn = $("#back");
+const stack = $("#stack"), saveBtn = $("#save"), backBtn = $("#back");
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.3-8.9-8.6C1.7 8.2 3.6 5 6.9 5c2 0 3.3 1.1 5.1 2.9C13.8 6.1 15.1 5 17.1 5c3.3 0 5.2 3.2 3.8 6.4C19 15.7 12 20 12 20z"/></svg>';
 
 let aud = "date", cur = null, layer = 0, busy = false, view = "play", savedOnly = false, historyOnly = false;
@@ -5321,24 +5335,28 @@ const cards = () => [...stack.querySelectorAll(".card")];
 
 function buildStack(animate) {
   markSeen(cur, layer);
+  const held = document.activeElement && stack.contains(document.activeElement);
   stack.innerHTML = cur.qs.map((q, i) => `
-    <article class="card" data-layer="${i}" aria-label="${LAYERS[i]} question">
+    <article class="card" data-layer="${i}" role="button" aria-describedby="how">
       <div class="card-top"><span class="tag">${LAYERS[i]}</span></div>
       <p class="q">${q}</p>
     </article>`).join("");
   layoutStack();
+  if (held) cards()[layer].focus({ preventScroll: true });
   if (animate && !reduced()) cards().forEach((c, i) => c.animate(
     [{ opacity: 0, translate: "0 22px" }, { opacity: 1, translate: "0 0" }],
     { duration: 480, delay: i * 50, easing: "cubic-bezier(.22,.8,.3,1)", fill: "backwards" }));
 }
 
 function layoutStack() {
+  const held = document.activeElement && stack.contains(document.activeElement);
   cards().forEach((c) => {
     const i = +c.dataset.layer, k = i - layer;
     c.classList.toggle("gone", k < 0);
     c.classList.toggle("behind", k > 0);
     c.style.setProperty("--k", Math.max(k, 0));
-    c.setAttribute("aria-hidden", k === 0 ? "false" : "true");
+    c.setAttribute("aria-hidden", k === 0 ? "false" : "true"); c.tabIndex = k === 0 ? 0 : -1;
+    if (held && k === 0) c.focus({ preventScroll: true });
   });
   document.querySelectorAll("#meter .step").forEach((s) => {
     const l = +s.dataset.l;
@@ -5350,7 +5368,6 @@ function layoutStack() {
 
 function updateControls() {
   syncChat();
-  peelLabel.textContent = layer < 2 ? "Peel deeper" : "Next question";
   backBtn.disabled = layer === 0;
   const on = cur && isSaved(keyOf(cur.id, layer));
   saveBtn.setAttribute("aria-pressed", on ? "true" : "false");
@@ -5437,7 +5454,11 @@ function endDrag(e) {
 stack.addEventListener("pointerup", endDrag);
 stack.addEventListener("pointercancel", endDrag);
 
-$("#peel").addEventListener("click", () => peel());
+/* the front card works from a keyboard too */
+stack.addEventListener("keydown", (e) => {
+  if ((e.key !== "Enter" && e.key !== " ") || !e.target.closest(".card")) return;
+  e.preventDefault(); e.stopPropagation(); peel();
+});
 backBtn.addEventListener("click", () => back());
 $("#next").addEventListener("click", () => newQuestion(1));
 saveBtn.addEventListener("click", () => cur && toggleSave(cur.id, layer));
@@ -5957,18 +5978,70 @@ async function receiveChat(r, m) {
 }
 
 const chatSheet = $("#chat"), chatLog = $("#chat-log"), chatText = $("#chat-text"), chatBtn = $("#open-chat");
+const table = $("#table");
+/* one card, two places: in the chat while it's open, on the page otherwise */
+function moveTable() {
+  const inChat = !chatSheet.hidden, home = inChat ? $("#chat-main") : $("#play");
+  if (table.parentNode === home) return;
+  if (drag) { drag.c.classList.remove("dragging"); drag.c.style.transform = ""; drag = null; }
+  home.prepend(table);
+}
+/* the questions people have sent messages about, newest first */
+let listing = false;
+function talkedAbout() {
+  const by = new Map();
+  (room ? room.log : []).forEach((m) => {
+    if (!m.q || !m.text || !ALL.has(m.q[0])) return;
+    const k = m.q.join("@"), x = by.get(k) || { id: m.q[0], l: m.q[1], n: 0, who: new Set() };
+    x.n++; x.who.add(m.mine ? "me" : m.from); by.delete(k); by.set(k, x);
+  });
+  return [...by.values()].reverse();
+}
+function renderTalked() {
+  const list = $("#talked"), frag = document.createDocumentFragment(), top = list.scrollTop;
+  const make = (tag, cls, text) => { const el = document.createElement(tag); if (cls) el.className = cls; if (text) el.textContent = text; return el; };
+  talkedAbout().forEach((x) => {
+    const t = ALL.get(x.id), li = make("li", "saved-item"), sw = make("span", "sw"), txt = make("div", "txt", t.qs[x.l]);
+    const who = [...new Set([...x.who].map((id) => id === "me" ? "You" : labelOf(room, id)))].sort((a, b) => (b === "You") - (a === "You"));
+    sw.style.background = SWATCH[x.l];
+    const acts = make("div", "acts"), see = make("button", "", "See messages"), on = cur && cur.id === x.id && layer === x.l;
+    see.type = "button"; see.addEventListener("click", () => showMessages(x.id + "," + x.l)); acts.append(see);
+    if (on) acts.append(make("span", "", "Open now"));
+    else { const go = make("button", "", "Open this card"); go.type = "button"; go.addEventListener("click", () => bringBack(t, x.l)); acts.append(go); }
+    txt.append(make("span", "sub", `${who.join(", ")} · ${x.n} message${x.n === 1 ? "" : "s"}`), acts);
+    const heart = make("button", "mini"), kept = isSaved(keyOf(x.id, x.l));
+    heart.type = "button"; heart.innerHTML = HEART; heart.setAttribute("aria-pressed", kept); heart.setAttribute("aria-label", kept ? "Remove from saved" : "Save this question");
+    heart.addEventListener("click", () => { toggleSave(x.id, x.l); });
+    li.append(sw, txt, heart); frag.append(li);
+  });
+  const held = [...list.querySelectorAll("button")].indexOf(document.activeElement);
+  list.replaceChildren(frag); list.scrollTop = top;
+  if (held >= 0) { const b = list.querySelectorAll("button")[held]; if (b) b.focus({ preventScroll: true }); }
+}
+function showMessages(key) {
+  listing = false; syncChat(); renderChat();
+  const at = [...chatLog.querySelectorAll(".chat-q")].find((el) => el.dataset.q === key);
+  if (at) chatLog.scrollTop += at.getBoundingClientRect().top - chatLog.getBoundingClientRect().top;
+}
+/* put an earlier card back in front of everyone */
+async function bringBack(t, l) {
+  if (busy) return;
+  listing = false; syncChat(); renderChat();
+  if (t.aud !== aud) switchAud(t.aud, { cur: t, layer: l }); else await newQuestion(1, { cur: t, layer: l });
+  share();
+}
 const clock = (at) => new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 function renderChat() {
   if (chatSheet.hidden) return;
   const r = room, log = r ? r.log : [], frag = document.createDocumentFragment();
   const stick = chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 80;
   const add = (cls, text, tag) => { const el = document.createElement(tag || "p"); el.className = cls; el.textContent = text; frag.appendChild(el); return el; };
-  if (!log.length) add("chat-empty", "Say something about the card. Messages disappear when you stop playing together.");
+  if (!log.length) add("chat-empty", "Tap the card to peel, swipe for a new one. Messages disappear when you stop playing together.");
   let q = "", last = null;
   log.forEach((m, i) => {
     if (m.joined) { add("chat-note", `${labelOf(r, m.joined)} joined the chat`); last = null; return; }
     const now = m.q ? m.q.join() : q;
-    if (now !== q) { q = now; const t = ALL.get(m.q[0]); if (t) { add("chat-q", t.qs[m.q[1]]); last = null; } }
+    if (now !== q) { q = now; const t = ALL.get(m.q[0]); if (t) { add("chat-q", t.qs[m.q[1]]).dataset.q = q; last = null; } }
     const who = m.mine ? "me" : m.from;
     if (!m.mine && who !== last) {
       const v = r.names.get(m.from), el = add("chat-who c" + (v ? v.c : 0), "");
@@ -5998,32 +6071,40 @@ function syncChat() {
   chatBtn.setAttribute("aria-label", n ? `Chat, ${n} new` : "Chat");
   if (chatSheet.hidden) return;
   const ask = naming || !chatName, can = !!(room && room.peers.size), away = can && !room.others.size;
-  $("#name-form").hidden = !ask; $("#chat-main").hidden = ask; $("#chat-people").hidden = ask;
+  const talked = room ? talkedAbout().length : 0, tb = $("#open-talked");
+  if (ask || !talked) listing = false;
+  $("#name-form").hidden = !ask; $("#chat-main").hidden = ask || listing; $("#chat-people").hidden = ask || listing; $("#talked").hidden = !listing;
+  tb.hidden = ask || !talked; tb.textContent = listing ? "Back to chat" : talked === 1 ? "1 card" : talked + " cards";
+  if (listing) tb.removeAttribute("aria-label"); else tb.setAttribute("aria-label", tb.textContent + " you've talked about");
+  $("#chat-title").textContent = listing ? "Talked about" : "Chat";
+  if (listing) renderTalked();
   if (ask) return;
   const here = room ? [...room.others.keys()] : [], named = here.filter((id) => room.names.has(id)), rest = here.length - named.length;
-  $("#chat-names").textContent = [chatName + " (you)", ...named.map((id) => labelOf(room, id))].join(", ") + (rest ? ` + ${rest} not in the chat yet` : "");
+  $("#chat-me").textContent = chatName;
+  $("#chat-names").textContent = (named.length ? "with " + named.map((id) => labelOf(room, id)).join(", ") : "") + (rest ? `${named.length ? " + " : ""}${rest} not in the chat yet` : "");
   $("#chat-invite").hidden = can;
-  chatText.disabled = $("#chat-send").disabled = !can;
-  chatText.placeholder = !can ? "Waiting for someone to join" : away ? "They'll see this when they're back" : "Type a message";
-  if (cur) { $("#chat-card-text").textContent = cur.qs[layer]; $("#chat-peel").textContent = layer < 2 ? "Peel deeper" : "Next question"; }
+  chatText.disabled = $("#chat-send").disabled = $("#chat-form").hidden = !can;
+  chatText.placeholder = away ? "They'll see this when they're back" : "Type a message";
 }
 /* phone keyboards cover the bottom of the page, so fit the chat to what is still visible */
 function fitChat() {
   const vv = window.visualViewport; if (!vv || chatSheet.hidden) return;
+  const stick = chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 80;
+  chatSheet.classList.toggle("tight", vv.height < 520);
   chatSheet.style.setProperty("--h", vv.height + "px"); chatSheet.style.setProperty("--top", vv.offsetTop + "px");
-  chatLog.scrollTop = chatLog.scrollHeight;
+  if (stick) chatLog.scrollTop = chatLog.scrollHeight;
 }
 if (window.visualViewport) ["resize", "scroll"].forEach((e) => visualViewport.addEventListener(e, fitChat));
 function growChat() { chatText.style.height = "auto"; chatText.style.height = Math.min(chatText.scrollHeight + 2, 132) + "px"; }
 const hasMouse = () => matchMedia("(hover: hover)").matches;
 function openChat() {
   if (room) room.unread = 0;
-  backToChat = false; naming = false; $("#toast").hidden = true;
-  chatSheet.hidden = false; scrim.hidden = false; document.documentElement.classList.add("chatting");
+  backToChat = false; naming = false; listing = false; $("#toast").hidden = true;
+  chatSheet.hidden = false; moveTable(); scrim.hidden = false; document.documentElement.classList.add("chatting");
   syncChat(); fitChat(); renderChat(); chatLog.scrollTop = chatLog.scrollHeight;
   if (!chatName) askName(); else if (hasMouse() && !chatText.disabled) chatText.focus(); else $("#close-chat").focus();
 }
-/* first thing after pressing Chat, and again from "Change name" */
+/* first thing after pressing Chat, and again from the pencil */
 function askName() {
   naming = true; let saved = ""; try { saved = localStorage.getItem("askie-name") || ""; } catch (e) {}
   $("#chat-name").value = chatName || cleanName(saved);
@@ -6032,7 +6113,7 @@ function askName() {
 }
 function closeChat() {
   if (chatSheet.hidden) return;
-  chatSheet.hidden = true; scrim.hidden = true; document.documentElement.classList.remove("chatting");
+  chatSheet.hidden = true; moveTable(); scrim.hidden = true; document.documentElement.classList.remove("chatting");
   chatBtn.focus();
 }
 chatBtn.addEventListener("click", openChat);
@@ -6048,7 +6129,7 @@ $("#name-form").addEventListener("submit", (e) => {
 /* no one here yet: show the link, and come back to the chat once they've joined */
 $("#send-invite").addEventListener("click", () => { closeChat(); openTogether(); backToChat = true; });
 $("#close-chat").addEventListener("click", closeChat);
-$("#chat-peel").addEventListener("click", () => peel());
+$("#open-talked").addEventListener("click", () => { listing = !listing; syncChat(); if (!listing) { renderChat(); chatLog.scrollTop = chatLog.scrollHeight; } });
 $("#chat-send").addEventListener("pointerdown", (e) => e.preventDefault()); /* keeps the keyboard up */
 $("#chat-form").addEventListener("submit", (e) => { e.preventDefault(); if (say(chatText.value)) { chatText.value = ""; growChat(); } });
 chatText.addEventListener("input", () => {
