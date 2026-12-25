@@ -134,6 +134,7 @@ header { display: flex; justify-content: space-between; align-items: center; gap
   cursor: grab;
 }
 .card.dragging { transition: none; cursor: grabbing; }
+.card.theirs { transition: transform .14s linear; }
 .card[data-layer="1"] { background: var(--c-medium); }
 .card[data-layer="2"] { background: var(--c-deep); color: var(--ink-on-deep); }
 .card.behind { filter: brightness(.8); }
@@ -5378,6 +5379,7 @@ function flyOff(el, to, ms) {
   return new Promise((res) => {
     if (still()) { res(); return; }
     const from = getComputedStyle(el).transform;
+    if (theirPull) { clearTimeout(theirPull.timer); theirPull.el.classList.remove("theirs"); theirPull = null; }
     el.classList.add("dragging");
     const a = el.animate([{ transform: from, opacity: 1 }, { transform: to, opacity: 0 }], { duration: ms || 420, easing: "cubic-bezier(.45,0,.7,.45)", fill: "forwards" });
     a.onfinish = () => { res(); requestAnimationFrame(() => a.cancel()); };
@@ -5399,6 +5401,7 @@ async function peel(theirs) {
 
 function back(theirs) {
   if (busy || layer === 0) return;
+  dropTheirs();
   layer--;
   if (!theirs) share();
   const c = cards()[layer];
@@ -5409,15 +5412,16 @@ function back(theirs) {
 async function newQuestion(dir, theirs) {
   if (busy) return;
   busy = true;
+  const to = theirs || { cur: nextThread(), layer: 0 };
+  if (!theirs) share(to, dir);
   if (!still() && cards().length) {
     const top = cards()[layer];
     cards().filter((c) => c !== top).forEach((c) => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }));
     await flyOff(top, `translateX(${(dir || 1) * 120}%) rotate(${(dir || 1) * 10}deg)`, 340);
   }
-  if (theirs) { cur = theirs.cur; layer = theirs.layer; } else { cur = nextThread(); layer = 0; }
+  cur = to.cur; layer = to.layer;
   buildStack(!still());
   busy = false;
-  if (!theirs) share();
 }
 
 function toggleSave(id, l) {
@@ -5434,7 +5438,7 @@ let drag = null;
 stack.addEventListener("pointerdown", (e) => {
   const c = e.target.closest(".card");
   if (!c || busy || +c.dataset.layer !== layer) return;
-  drag = { c, x: e.clientX, y: e.clientY, dx: 0, dy: 0, id: e.pointerId };
+  dropTheirs(); drag = { c, x: e.clientX, y: e.clientY, dx: 0, dy: 0, id: e.pointerId };
   c.classList.add("dragging");
   c.setPointerCapture(e.pointerId);
 });
@@ -5442,6 +5446,7 @@ stack.addEventListener("pointermove", (e) => {
   if (!drag || e.pointerId !== drag.id) return;
   drag.dx = e.clientX - drag.x; drag.dy = e.clientY - drag.y;
   drag.c.style.transform = `translate(${drag.dx}px, ${Math.min(drag.dy, 30)}px) rotate(${drag.dx * 0.04}deg)`;
+  if (Math.hypot(drag.dx, drag.dy) >= 8) sendPull();
 });
 function endDrag(e) {
   if (!drag || e.pointerId !== drag.id) return;
@@ -5449,6 +5454,7 @@ function endDrag(e) {
   if (Math.hypot(dx, dy) < 8) { c.style.transform = ""; c.classList.remove("dragging"); peel(); return; }
   if (dy < -60 && -dy > Math.abs(dx)) { peel(); return; }
   if (Math.abs(dx) > 80) { newQuestion(dx > 0 ? 1 : -1); return; }
+  sendPull(true);
   c.classList.remove("dragging"); c.style.transform = "";
 }
 stack.addEventListener("pointerup", endDrag);
@@ -5621,9 +5627,10 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && anySheet
 /* ---------- Play together ----------
    Two phones, one card. The invite link carries a random code after the #, which browsers never send to a server.
    Both phones turn that code into a channel name and an encryption key, then pass "which card we're on" through
-   free public relays. The relays only ever see scrambled text. Two are used at once in case one is down.
+   free public relays. The relays only ever see scrambled text. Three are used at once in case one is down or blocked.
    Only card ids travel, never question text, so nothing received is ever put on the page as HTML. */
-const RELAYS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
+/* the last one uses the normal web port, for networks that block the others */
+const RELAYS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://mqtt.eclipseprojects.io:443/mqtt"];
 const ROOM_LIFE = 6 * 60 * 60; /* seconds a room is remembered after its last move */
 /* four characters, no vowels or lookalikes; the longer forms are from earlier links, which still open */
 const LETTERS = "bcdfghjkmnpqrstvwxyz23456789";
@@ -5680,10 +5687,11 @@ async function sendHere(r, hello) {
   if (room === r) send(r, "here", text);
 }
 /* tell the other phone where we are; called after every move made on this one */
-function share() {
-  if (!room || !cur) return;
-  room.want = null;
-  room.card = { n: (room.card ? room.card.n : 0) + 1, by: room.tab, aud, id: cur.id, layer };
+function share(to, dir) {
+  to = to || { cur, layer };
+  if (!room || !to.cur) return;
+  room.want = null; room.moved = null; dropTheirs(); syncTyping();
+  room.card = { n: (room.card ? room.card.n : 0) + 1, by: room.tab, aud: to.cur.aud, id: to.cur.id, layer: to.layer, dir: dir < 0 ? -1 : 1 };
   rememberRoom(); sendCard(room);
 }
 const newer = (a, b) => !b || a.n > b.n || (a.n === b.n && a.by > b.by);
@@ -5693,16 +5701,49 @@ function receiveCard(r, m) {
   if (!newer(m, r.card)) { if (m.n !== r.card.n || m.by !== r.card.by) sendCard(r); return; }
   const t = ALL.get(m.id);
   if (!t) { toast("They're on a different version of Askie. Refresh both phones."); return; }
-  r.card = m; r.want = { cur: t, layer: m.layer, aud: t.aud };
+  r.card = m; r.want = { cur: t, layer: m.layer, aud: t.aud, dir: m.dir < 0 ? -1 : 1, by: m.by };
   rememberRoom(); follow();
+}
+/* ---- a swipe shows on the other phones while the finger is still moving ----
+   Positions are fractions of the card's width, sent about ten times a second and only during a swipe. */
+let lastPull = 0, pulls = 0, pullTimer = 0, theirPull = null;
+async function sendPull(end) {
+  const r = room, now = Date.now(); clearTimeout(pullTimer); if (!r || !r.key || !r.others.size || !cur || (!end && !drag)) return;
+  if (!end && now - lastPull < 90) { pullTimer = setTimeout(sendPull, 90 - (now - lastPull)); return; }
+  lastPull = now; const k = ++pulls, w = stack.clientWidth || 1, d = drag || { dx: 0, dy: 0 };
+  const m = { by: r.tab, k, card: cur.id, layer, x: end ? 0 : d.dx / w, y: end ? 0 : Math.min(d.dy, 30) / w, end: !!end };
+  const text = await seal(r, m); if (room === r) send(r, "pull", text);
+}
+function dropTheirs() {
+  if (!theirPull) return;
+  clearTimeout(theirPull.timer); theirPull.el.classList.remove("theirs"); theirPull.el.style.transform = ""; theirPull = null;
+}
+function receivePull(r, m) {
+  if (!m || typeof m.by !== "string" || m.by === r.tab || ![m.k, m.x, m.y].every(Number.isFinite)) return;
+  if (m.k <= (r.pulled.get(m.by) || 0)) return; r.pulled.set(m.by, m.k);
+  if (drag || busy || !cur || m.card !== cur.id || m.layer !== layer || still()) return;
+  if (m.end) { if (theirPull && theirPull.by === m.by) dropTheirs(); return; }
+  if (theirPull && theirPull.by !== m.by) return; /* one hand on the card at a time */
+  const el = cards()[layer], lim = (v) => Math.max(-1.5, Math.min(1.5, v)) * stack.clientWidth, x = lim(m.x), y = lim(m.y);
+  if (theirPull) clearTimeout(theirPull.timer);
+  theirPull = { by: m.by, el, timer: setTimeout(dropTheirs, 3000) };
+  el.classList.add("theirs"); el.style.transform = `translate(${x}px, ${y}px) rotate(${x * 0.04}deg)`;
+}
+/* in the chat, say who just moved the card */
+function tellMove(to) {
+  const id = room.tabs.get(to.by); if (!id || chatSheet.hidden || !room.names.has(id)) return;
+  const what = to.aud !== aud ? `opened ${AUD_NAMES[to.aud]}` : to.cur !== cur ? "picked a new card" : to.layer > layer ? "peeled the card" : to.layer < layer ? "went back" : "";
+  if (!what) return;
+  room.moved = { text: `${labelOf(room, id)} ${what}`, until: Date.now() + 4000 }; syncTyping();
 }
 /* move this phone to where the other one is, once any swipe in progress has finished */
 function follow() {
   if (!room || !room.want) return;
   if (busy || drag) { clearTimeout(room.later); room.later = setTimeout(follow, 80); return; }
   const to = room.want; room.want = null;
+  tellMove(to);
   if (to.aud !== aud) { switchAud(to.aud, to); toast(`They opened ${AUD_NAMES[to.aud]}`); }
-  else if (to.cur !== cur) newQuestion(1, to);
+  else if (to.cur !== cur) newQuestion(to.dir, to);
   else if (to.layer === layer + 1) peel(true);
   else if (to.layer === layer - 1) back(true);
   else if (to.layer !== layer) { layer = to.layer; layoutStack(); markSeen(cur, layer); }
@@ -5724,7 +5765,7 @@ function receiveHere(r, m) {
   if (m.bye) { r.others.delete(m.from); syncTogether(); return; }
   meet(r, m.from, m.pub);
   const joined = !r.others.has(m.from), first = !r.others.size;
-  r.others.set(m.from, Date.now());
+  r.others.set(m.from, Date.now()); if (typeof m.tab === "string") r.tabs.set(m.tab, m.from);
   if (m.hello) answer(r, m.from);
   flushChat(r);
   if (first && !r.met) { r.met = true; toast("Connected. You're on the same card."); if (!$("#together").hidden) closeTogether(); if (backToChat) openChat(); }
@@ -5734,7 +5775,7 @@ function receiveHere(r, m) {
 const makeBye = async (r) => { r.bye = await seal(r, { from: r.me, bye: true }); };
 async function openRoom(code, host) {
   closeRoom(false);
-  const r = room = { code, tab: randomCode(), me: "", relays: [], others: new Map(), peers: new Map(), names: new Map(), typing: new Map(), typedAt: 0, answered: new Map(), greeted: 0, tried: new Map(), log: [], unread: 0, clones: 0, card: null, want: null, met: false };
+  const r = room = { code, tab: randomCode(), me: "", relays: [], others: new Map(), peers: new Map(), names: new Map(), typing: new Map(), typedAt: 0, answered: new Map(), greeted: 0, tabs: new Map(), pulled: new Map(), moved: null, tried: new Map(), log: [], unread: 0, clones: 0, card: null, want: null, met: false };
   rememberRoom(); syncTogether(); syncAddress();
   if (host) share();
   try {
@@ -5761,7 +5802,7 @@ async function openRoom(code, host) {
     c.on("message", async (topic, payload) => {
       let m; try { m = await unseal(r, new TextDecoder().decode(payload)); } catch (e) { return; }
       if (room !== r) return;
-      if (topic.endsWith("/card")) receiveCard(r, m); else if (topic.endsWith("/chat")) receiveChat(r, m); else receiveHere(r, m);
+      if (topic.endsWith("/card")) receiveCard(r, m); else if (topic.endsWith("/chat")) receiveChat(r, m); else if (topic.endsWith("/pull")) receivePull(r, m); else receiveHere(r, m);
     });
     c.on("close", () => { if (room === r) syncTogether(); });
     c.on("error", () => {});
@@ -5983,6 +6024,7 @@ const table = $("#table");
 function moveTable() {
   const inChat = !chatSheet.hidden, home = inChat ? $("#chat-main") : $("#play");
   if (table.parentNode === home) return;
+  dropTheirs();
   if (drag) { drag.c.classList.remove("dragging"); drag.c.style.transform = ""; drag = null; }
   home.prepend(table);
 }
@@ -6027,7 +6069,7 @@ function showMessages(key) {
 async function bringBack(t, l) {
   if (busy) return;
   listing = false; syncChat(); renderChat();
-  if (t.aud !== aud) switchAud(t.aud, { cur: t, layer: l }); else await newQuestion(1, { cur: t, layer: l });
+  if (t.aud !== aud) switchAud(t.aud, { cur: t, layer: l }); else { const to = { cur: t, layer: l }; share(to); newQuestion(1, to); return; }
   share();
 }
 const clock = (at) => new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -6063,7 +6105,8 @@ function syncTyping() {
   r.typing.forEach((until, id) => { if (until <= now || !r.others.has(id)) r.typing.delete(id); });
   const who = [...r.typing.keys()].map((id) => labelOf(r, id));
   el.textContent = !who.length ? "" : who.length === 1 ? `${who[0]} is typing…` : who.length === 2 ? `${who[0]} and ${who[1]} are typing…` : "Several people are typing…";
-  clearTimeout(r.typingTimer); if (who.length) r.typingTimer = setTimeout(syncTyping, 1000);
+  const moved = r.moved && r.moved.until > now; if (!who.length && moved) el.textContent = r.moved.text;
+  clearTimeout(r.typingTimer); if (who.length || moved) r.typingTimer = setTimeout(syncTyping, 1000);
 }
 function syncChat() {
   const n = room ? room.unread : 0, badge = $("#chat-n");
@@ -6161,7 +6204,7 @@ function switchAud(a, theirs) {
   aud = a;
   document.querySelectorAll(".who .seg button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.aud === a ? "true" : "false"));
   syncTypes();
-  busy = false;
+  busy = false; dropTheirs();
   const back = theirs || spots[aud];
   if (back && back.cur) { cur = back.cur; layer = back.layer; } else { cur = nextThread(); layer = 0; }
   buildStack(false);
